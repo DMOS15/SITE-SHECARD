@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurações · SHECARD</title>
+  <meta name="theme-color" content="#3b2a20">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <div class="page-head">
+      <div><p class="eyebrow">Padrões</p><h1>Configurações</h1><p class="lead">Defina o que vale por padrão em todos os crachás novos: empresa, logo, layout, tamanho da página e endereço do QR Code.</p></div>
+      <div class="row"><button class="btn btn-primary" id="save-all" type="button"><span data-icon="check"></span>Salvar configurações</button></div>
+    </div>
+
+    <div class="cfg-grid">
+      <section class="card">
+        <div class="card-head"><div><h2>Identidade</h2><p class="muted small">Usada ao criar crachás e layouts novos.</p></div></div>
+        <div class="card-body stack">
+          <label class="field"><span>Empresa padrão</span><input id="c-company" placeholder="Ex.: JDE PEET'S" maxlength="160"><small>Preenche o campo Empresa quando o layout não define uma.</small></label>
+          <div class="field"><span>Logo padrão</span>
+            <div class="logo-box"><img id="logo-prev" alt="Logo padrão" hidden><span id="logo-empty" class="muted small">Nenhuma logo definida</span></div>
+            <div class="row wrap"><label class="btn btn-sm"><input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" hidden><span data-icon="upload"></span>Enviar logo</label><button class="btn btn-ghost btn-sm" id="logo-clear" type="button">Remover</button></div>
+            <small>Entra automaticamente nos layouts novos. Para trocar nos layouts já existentes, use o botão abaixo.</small></div>
+          <button class="btn" id="logo-apply" type="button"><span data-icon="refresh"></span>Aplicar a logo em todos os layouts</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2>Layout e página</h2><p class="muted small">O que aparece selecionado ao abrir o gerador.</p></div><a class="btn btn-ghost btn-sm" href="/editor">Abrir editor →</a></div>
+        <div class="card-body stack">
+          <label class="field"><span>Layout padrão</span><select id="c-layout"></select><small>Crachás novos começam com este layout. Edite o desenho no Editor de layout.</small></label>
+          <div class="cfg-prev"><canvas id="layout-prev" width="170" height="240" aria-label="Pré-visualização do layout padrão"></canvas></div>
+          <label class="field"><span>Tamanho de página para layouts novos</span><select id="c-page"></select></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2>QR Code</h2><p class="muted small">Para onde o QR de cada crachá aponta.</p></div></div>
+        <div class="card-body stack">
+          <label class="field"><span>Endereço base</span><input id="c-base" type="url" placeholder="https://…/colaboradores/" maxlength="300"><small>O QR final é: <code id="c-example" class="small"></code></small></label>
+          <button class="btn btn-ghost btn-sm" id="c-base-reset" type="button">Usar o endereço original do sistema</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="js/pages/configuracoes.js"></script>
+</body>
+</html>

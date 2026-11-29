@@ -169,6 +169,7 @@ const NAV = [
   { href: '/', id: 'gerar', label: 'Gerar crachá', icon: 'card' },
   { href: '/historico', id: 'historico', label: 'Histórico', icon: 'history' },
   { href: '/editor', id: 'editor', label: 'Editor de layout', icon: 'editor' },
+  { href: '/configuracoes', id: 'config', label: 'Configurações', icon: 'layout' },
 ];
 
 export async function initShell(active) {

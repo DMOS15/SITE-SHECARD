@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { getLayouts, defaultLayout, lastLayoutId, rememberLayout, setLayoutsCache, withCompany } from '../data.js';
+import { getLayouts, getSettings, defaultLayout, lastLayoutId, rememberLayout, setLayoutsCache, withCompany } from '../data.js';
 import { BUILTIN_FIELDS, PAGE_PRESETS, fieldLabel, formFields, hasPhoto, toIsoDate } from '../layout-model.js';
 import { renderBadge } from '../renderer.js';
 import { downloadPdf, printPdf } from '../pdf.js';
@@ -7,6 +7,7 @@ import { $, debounce, esc, fileToDataUrl, fmtDateTime, fmtNumber, hydrateIcons, 
 
 const BASE_URL_FALLBACK = 'https://dmos15.github.io/treinamentos-colaboradores/colaboradores/';
 let baseUrl = BASE_URL_FALLBACK;
+let settingsCompany = '';
 let layouts = [];
 let layout = null;
 const state = { id: null, name: '', fileName: '', data: {}, photoUrl: '', createdAt: null };
@@ -87,7 +88,7 @@ async function save({ silent = false } = {}) {
   if (!validate()) throw new Error('Corrija os campos destacados.');
   if (saving) return saving;
   saving = (async () => {
-    const record = { id: state.id || undefined, name: state.name.trim(), fileName: state.fileName.trim(), company: layout.company || '', data: state.data, photoUrl: state.photoUrl, url: badgeUrl(state.fileName.trim()), layoutId: layout.id, layoutName: layout.name };
+    const record = { id: state.id || undefined, name: state.name.trim(), fileName: state.fileName.trim(), company: layout.company || settingsCompany, data: state.data, photoUrl: state.photoUrl, url: badgeUrl(state.fileName.trim()), layoutId: layout.id, layoutName: layout.name };
     const res = await api.saveBadges([record]);
     const saved = res.items[0];
     Object.assign(state, { id: saved.id, createdAt: saved.createdAt }); dirty = false; setSaveLabel(); syncForm();
@@ -188,7 +189,7 @@ async function runBulk() {
   if (bad.length) { err.textContent = `${bad.length} linha(s) sem Nome ou NOME_ARQUIVO. Corrija antes de importar.`; err.hidden = false; return; }
   const btn = $('#bulk-go'); setBusy(btn, true, 'Importando…');
   try {
-    const records = rows.map((r) => ({ name: r.nome, fileName: r.arquivo, company: layout.company || '', data: Object.fromEntries(Object.entries(r).filter(([k, v]) => !['nome', 'arquivo'].includes(k) && v).map(([k, v]) => [k, BUILTIN_FIELDS[k]?.type === 'date' ? toIsoDate(v) : v])), url: badgeUrl(r.arquivo), layoutId: layout.id, layoutName: layout.name }));
+    const records = rows.map((r) => ({ name: r.nome, fileName: r.arquivo, company: layout.company || settingsCompany, data: Object.fromEntries(Object.entries(r).filter(([k, v]) => !['nome', 'arquivo'].includes(k) && v).map(([k, v]) => [k, BUILTIN_FIELDS[k]?.type === 'date' ? toIsoDate(v) : v])), url: badgeUrl(r.arquivo), layoutId: layout.id, layoutName: layout.name }));
     let created = 0; let updated = 0; const errors = [];
     for (let i = 0; i < records.length; i += 100) {
       const res = await api.saveBadges(records.slice(i, i + 100)); created += res.created; updated += res.updated; errors.push(...res.errors);
@@ -243,7 +244,10 @@ async function main() {
   hydrateIcons();
   const shell = await initShell('gerar');
   if (!shell.health) return;
-  baseUrl = shell.health.baseUrl ? (shell.health.baseUrl.endsWith('/') ? shell.health.baseUrl : `${shell.health.baseUrl}/`) : BASE_URL_FALLBACK;
+  const st = await getSettings();
+  settingsCompany = st.company || '';
+  const cfgBase = st.baseUrl || shell.health.baseUrl;
+  baseUrl = cfgBase ? (cfgBase.endsWith('/') ? cfgBase : `${cfgBase}/`) : BASE_URL_FALLBACK;
   try {
     await loadQr();
     layouts = await getLayouts();

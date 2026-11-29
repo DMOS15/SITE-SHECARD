@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { HttpError } from './model.js';
 
 export function createMemStore({ file = null } = {}) {
-  const db = { badges: [], badgeVersions: [], layouts: [], layoutVersions: [] };
+  const db = { badges: [], badgeVersions: [], layouts: [], layoutVersions: [], settings: {} };
   if (file && existsSync(file)) {
     try { Object.assign(db, JSON.parse(readFileSync(file, 'utf8'))); } catch { /* começa vazio */ }
   }
@@ -107,6 +107,9 @@ export function createMemStore({ file = null } = {}) {
       if (!v) throw new HttpError(404, 'Versão não encontrada.');
       return this.saveLayout({ id, name: v.name, company: db.layouts.find((l) => l.id === id)?.company || '', config: v.config, note: `Restaurado da versão ${version}` }, author);
     },
+
+    async getSettings() { return clone(db.settings || {}); },
+    async saveSettings(value) { db.settings = clone(value); persist(); return clone(db.settings); },
 
     async stats() {
       const month = new Date().toISOString().slice(0, 7);

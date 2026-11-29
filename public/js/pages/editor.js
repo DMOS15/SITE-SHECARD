@@ -1,7 +1,7 @@
 // Editor de layout v3 — estilo Canva: trilho de ferramentas, painéis, barra contextual, multi-seleção,
 // edição de texto direto no canvas, enquadramento de fotos, fundos em degradê/imagem e alinhamento.
 import { api } from '../api.js';
-import { getLayouts, setLayoutsCache } from '../data.js';
+import { applyLogo, getLayouts, getSettings, setLayoutsCache } from '../data.js';
 import { BUILTIN_FIELDS, FONTS, GRADIENT_PRESETS, PAGE_PRESETS, PALETTE, PHOTO_SHAPES, PRESETS, SHAPE_KINDS, canvasSize, configFromPreset, ensureV2, fieldLabel, layer as L, tokensIn, uid } from '../layout-model.js';
 import { coverMetrics, loadImage, renderBadge } from '../renderer.js';
 import { $, $$, confirmDialog, downloadBlob, esc, fileToDataUrl, fmtDateTime, hydrateIcons, icon, initShell, loadQr, promptDialog, setBusy, toast } from '../ui.js';
@@ -763,7 +763,7 @@ async function saveLayout() {
 }
 
 function newLayoutFrom(presetKey) {
-  openLayout({ id: crypto.randomUUID(), name: `Novo layout (${PRESETS[presetKey].label})`, company: meta?.company || FALLBACK_COMPANY, isDefault: false, config: configFromPreset(presetKey, config?.page), isNew: true });
+  getSettings().then((st) => openLayout({ id: crypto.randomUUID(), name: `Novo layout (${PRESETS[presetKey].label})`, company: meta?.company || st.company || FALLBACK_COMPANY, isDefault: false, config: applyLogo(configFromPreset(presetKey, config?.page), st.logoUrl), isNew: true }));
 }
 
 async function showVersions() {

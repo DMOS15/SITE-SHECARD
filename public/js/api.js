@@ -41,5 +41,8 @@ export const api = {
   layoutVersions: (id) => request(`/api/layouts/${id}`, { query: { versions: 1 } }).then((r) => r.versions),
   restoreLayoutVersion: (id, version) => request(`/api/layouts/${id}`, { method: 'POST', query: { action: 'restore-version' }, body: { version } }),
 
+  getSettings: () => request('/api/settings'),
+  saveSettings: (settings) => request('/api/settings', { method: 'POST', body: settings }).then((r) => r.settings),
+
   upload: (dataUrl, kind = 'photo') => request('/api/upload', { method: 'POST', body: { dataUrl, kind } }).then((r) => r.url),
 };

@@ -53,3 +53,9 @@ create table if not exists badge_versions (
   created_at  timestamptz not null default now()
 );
 create index if not exists badge_versions_badge_idx on badge_versions (badge_id, id desc);
+
+create table if not exists settings (
+  key         text primary key,
+  value       jsonb not null,
+  updated_at  timestamptz not null default now()
+);

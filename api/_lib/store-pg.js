@@ -134,6 +134,12 @@ export function createPgStore(connectionString) {
       return this.saveLayout({ id, name: v.name, company: cur?.company || '', config: v.config, note: `Restaurado da versão ${version}` }, author);
     },
 
+    async getSettings() { const r = await run("select value from settings where key = 'app'"); return r[0]?.value || {}; },
+    async saveSettings(value) {
+      await run(`insert into settings (key, value) values ('app', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`, [JSON.stringify(value)]);
+      return value;
+    },
+
     async stats() {
       const r = (await run(`select
         (select count(*)::int from badges where deleted_at is null) as total,

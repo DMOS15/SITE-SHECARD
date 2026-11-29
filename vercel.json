@@ -5,11 +5,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/configuracoes",
-      "destination": "/editor",
-      "permanent": true
-    },
-    {
       "source": "/historico.html",
       "destination": "/historico",
       "permanent": true
