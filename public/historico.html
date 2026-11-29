@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Histórico · SHECARD</title>
+  <meta name="theme-color" content="#3b2a20">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="app-header"></header>
+  <main class="page">
+    <div class="page-head">
+      <div><p class="eyebrow">Registro</p><h1>Histórico de crachás</h1><p class="lead">Pesquise, gere PDFs em lote e consulte cada alteração feita em um crachá. Nada é apagado de vez: tudo pode ser restaurado.</p></div>
+      <div class="row"><button class="btn" id="export-csv"><span data-icon="file"></span>Exportar CSV</button><a class="btn btn-primary" href="/"><span data-icon="plus"></span>Novo crachá</a></div>
+    </div>
+    <section class="card">
+      <div class="toolbar">
+        <div class="search"><span data-icon="search"></span><input type="search" id="q" placeholder="Buscar por nome, NOME_ARQUIVO ou empresa…" aria-label="Buscar"></div>
+        <select id="layout-filter" style="width:auto;min-width:190px" aria-label="Filtrar por layout"><option value="">Todos os layouts</option></select>
+        <div class="seg" role="tablist"><button class="on" id="tab-active" role="tab">Ativos</button><button id="tab-trash" role="tab">Lixeira</button></div>
+        <button class="icon-btn" id="refresh" title="Atualizar" aria-label="Atualizar" data-icon="refresh"></button>
+      </div>
+      <div style="overflow-x:auto"><table class="table">
+        <thead><tr><th class="chk"><input type="checkbox" id="check-all" aria-label="Selecionar todos da página"></th><th>Colaborador</th><th class="hide-sm">Layout</th><th class="hide-sm">Atualizado</th><th class="hide-sm">Versão</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="empty" id="empty" hidden><strong>Nenhum crachá encontrado</strong><span>Ajuste a busca ou crie um novo crachá.</span></div>
+      <div class="pager"><span class="muted small" id="page-info"></span><div class="row"><button class="btn btn-sm" id="prev">← Anterior</button><button class="btn btn-sm" id="next">Próxima →</button></div></div>
+    </section>
+    <div class="bulkbar" id="bulkbar" hidden>
+      <strong><span id="sel-count">0</span> selecionado(s)</strong>
+      <button class="btn btn-sm" id="b-pdf"><span data-icon="download" data-icon-size="16"></span>Baixar PDF</button>
+      <button class="btn btn-sm" id="b-print"><span data-icon="printer" data-icon-size="16"></span>Imprimir</button>
+      <button class="btn btn-sm" id="b-del"><span data-icon="trash" data-icon-size="16"></span>Excluir</button>
+      <button class="icon-btn sm" id="b-clear" aria-label="Limpar seleção" style="color:inherit" data-icon="x" data-icon-size="16"></button>
+    </div>
+  </main>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-label="Histórico do crachá" aria-hidden="true">
+    <div class="card-head"><div><h2 id="dr-title">–</h2><p class="muted small" id="dr-sub"></p></div><button class="icon-btn" id="dr-close" aria-label="Fechar" data-icon="x"></button></div>
+    <div class="drawer-body"><div class="preview-stage" style="border-radius:12px;padding:16px;min-height:0;margin-bottom:18px"><canvas id="dr-canvas" width="340" height="480" style="max-height:280px;width:auto"></canvas></div>
+    <div class="row spread" style="margin-bottom:12px"><h2>Linha do tempo</h2><a class="btn btn-sm" id="dr-edit" href="#">Abrir para editar</a></div>
+    <div class="timeline" id="timeline"></div></div>
+  </aside>
+
+  <dialog class="modal" id="progress-dialog"><div class="modal-inner"><h2 id="pg-title">Gerando PDF…</h2><div class="progress"><i id="pg-bar"></i></div><p class="muted small" id="pg-text"></p></div></dialog>
+  <script type="module" src="js/pages/historico.js"></script>
+</body>
+</html>

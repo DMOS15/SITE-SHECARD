@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor de layout · SHECARD</title>
+  <meta name="theme-color" content="#3b2a20">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="editor-body">
+  <header id="app-header"></header>
+  <div class="ed">
+    <aside class="ed-side left">
+      <div class="ed-section"><div class="row spread" style="margin-bottom:10px"><h3 style="margin:0">Layouts da equipe</h3><button class="btn btn-sm btn-primary" id="new-layout"><span data-icon="plus" data-icon-size="15"></span>Novo</button></div>
+        <div id="layout-list" class="stack" style="gap:2px"></div>
+        <div class="row wrap" style="margin-top:10px;gap:4px">
+          <button class="btn btn-sm btn-ghost" id="dup-layout" title="Duplicar layout"><span data-icon="clone" data-icon-size="15"></span>Duplicar</button>
+          <button class="btn btn-sm btn-ghost" id="del-layout" title="Excluir layout"><span data-icon="trash" data-icon-size="15"></span>Excluir</button>
+          <button class="btn btn-sm btn-ghost" id="export-layout" title="Exportar JSON"><span data-icon="download" data-icon-size="15"></span>Exportar</button>
+          <button class="btn btn-sm btn-ghost" id="import-layout" title="Importar JSON"><span data-icon="upload" data-icon-size="15"></span>Importar</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div></div>
+      <div class="ed-section" style="border-bottom:0;padding-bottom:6px"><h3 style="margin:0">Camadas</h3></div>
+      <div class="ed-scroll" style="padding:0 10px 14px"><div id="layers" class="stack" style="gap:2px"></div></div>
+    </aside>
+
+    <section class="ed-main">
+      <div class="ed-bar">
+        <button class="tool" data-add="text"><span data-icon="type" data-icon-size="17"></span>Texto</button>
+        <button class="tool" data-add="qr"><span data-icon="qr" data-icon-size="17"></span>QR Code</button>
+        <button class="tool" data-add="photo"><span data-icon="user" data-icon-size="17"></span>Foto</button>
+        <button class="tool" data-add="image"><span data-icon="image" data-icon-size="17"></span>Imagem</button>
+        <button class="tool" data-add="rect"><span data-icon="square" data-icon-size="17"></span>Retângulo</button>
+        <button class="tool" data-add="ellipse"><span data-icon="circle" data-icon-size="17"></span>Elipse</button>
+        <span class="sep"></span>
+        <button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" data-icon="undo"></button>
+        <button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer" data-icon="redo"></button>
+        <span class="sep"></span>
+        <button class="icon-btn" id="zoom-out" aria-label="Diminuir zoom" data-icon="zoomout"></button>
+        <button class="btn btn-sm btn-ghost" id="zoom-label" title="Ajustar à tela" style="min-width:58px">100%</button>
+        <button class="icon-btn" id="zoom-in" aria-label="Aumentar zoom" data-icon="zoomin"></button>
+        <span class="grow"></span>
+        <span class="badge-tag warn" id="dirty-tag" hidden>Alterações não salvas</span>
+        <button class="btn btn-sm" id="versions-btn"><span data-icon="history" data-icon-size="15"></span>Versões</button>
+        <button class="btn btn-primary" id="save-layout"><span data-icon="check"></span>Salvar layout</button>
+      </div>
+      <div class="ed-viewport" id="viewport"><div class="ed-stage" id="stage"><canvas id="canvas"></canvas><div class="ed-overlay" id="overlay"></div></div></div>
+      <div class="ed-foot"><span id="foot-info">–</span><span class="grow"></span><span><span class="kbd">Setas</span> mover · <span class="kbd">Shift</span> ×10 · <span class="kbd">Del</span> remover · <span class="kbd">Ctrl+D</span> duplicar · <span class="kbd">Ctrl+S</span> salvar</span></div>
+    </section>
+
+    <aside class="ed-side right"><div class="ed-scroll" id="props"></div></aside>
+  </div>
+
+  <dialog class="modal modal-lg" id="new-dialog"><div class="modal-inner">
+    <div class="row spread"><div><h2>Novo layout</h2><p class="muted small">Escolha um ponto de partida. Tudo pode ser alterado depois.</p></div><button class="icon-btn" id="new-close" aria-label="Fechar" data-icon="x"></button></div>
+    <div class="preset-grid" id="preset-grid" style="grid-template-columns:repeat(3,1fr)"></div>
+  </div></dialog>
+  <dialog class="modal" id="versions-dialog"><div class="modal-inner">
+    <div class="row spread"><div><h2>Versões do layout</h2><p class="muted small">Cada salvamento cria uma versão que pode ser restaurada.</p></div><button class="icon-btn" id="versions-close" aria-label="Fechar" data-icon="x"></button></div>
+    <div class="timeline" id="versions-list" style="max-height:52vh;overflow:auto"></div>
+  </div></dialog>
+  <input type="file" id="img-file" accept="image/png,image/jpeg,image/webp" hidden>
+  <script type="module" src="js/pages/editor.js"></script>
+</body>
+</html>
