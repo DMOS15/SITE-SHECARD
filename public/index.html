@@ -30,9 +30,9 @@
         <div class="card-head"><div><h2 id="form-title">Dados do colaborador</h2><p class="muted small" id="editing-note">Novo cadastro</p></div><button class="btn btn-ghost btn-sm" id="reset-form" type="button">Limpar</button></div>
         <form id="badge-form" class="card-body stack" novalidate autocomplete="off">
           <label class="field"><span>Layout do crachá</span><select id="layout-select"></select></label>
-          <div class="field"><span>NOME_ARQUIVO</span>
+          <div class="field"><span id="file-label">NOME_ARQUIVO</span>
             <div class="combo" id="combo"><input id="f-file" placeholder="Digite ou busque um colaborador já cadastrado" role="combobox" aria-expanded="false" aria-controls="combo-list" required><div class="combo-list" id="combo-list" role="listbox" hidden></div></div>
-            <small>Identificador usado no endereço do QR Code.</small></div>
+            <small id="file-hint">Identificador usado no endereço do QR Code.</small></div>
           <label class="field"><span>Nome do colaborador</span><input id="f-name" placeholder="Ex.: ANA MARTINS" required></label>
           <label class="field" id="company-wrap" hidden><span>Empresa</span><input id="f-company" placeholder="Empresa deste terceiro" maxlength="160"><small>Este layout pede a empresa em cada crachá.</small></label>
           <div id="dynamic-fields" class="stack"></div>

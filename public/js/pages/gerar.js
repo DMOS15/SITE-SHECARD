@@ -14,7 +14,13 @@ const state = { id: null, name: '', company: '', fileName: '', data: {}, photoUr
 let dirty = false;
 let saving = null;
 
-const badgeUrl = (file) => `${baseUrl}${file ? encodeURIComponent(file) : '[NOME_ARQUIVO]'}.html`;
+const ID_URL_FALLBACK = 'https://dmos15.github.io/treinamentos-colaboradores/terceiro.html?id=';
+let idBaseUrl = ID_URL_FALLBACK;
+const idMode = () => !!layout?.config?.idMode;
+const badgeUrl = (file) => (idMode()
+  ? `${idBaseUrl}${file ? encodeURIComponent(file) : '[ID]'}`
+  : `${baseUrl}${file ? encodeURIComponent(file) : '[NOME_ARQUIVO]'}.html`);
+const keyLabel = () => (idMode() ? 'ID' : 'NOME_ARQUIVO');
 const SAMPLE = { name: 'NOME DO COLABORADOR', fileName: '000_EXEMPLO' };
 
 function currentBadge({ forPreview = false } = {}) {
@@ -37,6 +43,9 @@ const asksCompany = () => !!layout?.config?.askCompany;
 const badgeCompany = () => (asksCompany() ? state.company.trim() : (layout.company || settingsCompany));
 
 function renderDynamicFields() {
+  $('#file-label').textContent = keyLabel(); $('#f-file').placeholder = idMode() ? 'Ex.: T-002' : 'Digite ou busque um colaborador já cadastrado';
+  $('#file-hint').textContent = idMode() ? 'ID do terceiro, usado no endereço do QR Code.' : 'Identificador usado no endereço do QR Code.';
+  $('#qr-url').textContent = badgeUrl(state.fileName);
   $('#company-wrap').hidden = !asksCompany(); $('#f-company').value = state.company;
   const extras = formFields(layout.config);
   $('#dynamic-fields').innerHTML = extras.map((f) => `<label class="field"><span>${esc(f.label)}</span><input data-key="${f.key}" type="${f.type === 'date' ? 'date' : 'text'}" value="${esc(state.data[f.key] || '')}" ${f.key === 'validade' ? 'required' : ''}></label>`).join('');
@@ -80,8 +89,8 @@ function resetForm() {
 
 function validate() {
   const errors = [];
-  if (!state.fileName.trim()) errors.push('Informe o NOME_ARQUIVO.');
-  else if (/[\\/:*?"<>|#%]/.test(state.fileName)) errors.push('NOME_ARQUIVO não pode conter \\ / : * ? " < > | # %');
+  if (!state.fileName.trim()) errors.push(`Informe o ${keyLabel()}.`);
+  else if (/[\\/:*?"<>|#%]/.test(state.fileName)) errors.push(keyLabel() + ' não pode conter \\ / : * ? " < > | # %');
   if (!state.name.trim()) errors.push('Informe o nome do colaborador.');
   if (asksCompany() && !state.company.trim()) errors.push('Informe a empresa.');
   if (hasPhoto(layout.config) && !state.photoUrl) errors.push('Este layout exige a foto do colaborador.');
@@ -149,7 +158,7 @@ const bulk = { cols: [] };
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 const ALIASES = { nome: ['nome', 'nomecolaborador', 'colaborador'], arquivo: ['nomearquivo', 'arquivo', 'matricula', 'chapa', 'id'], validade: ['validade', 'validadeaso', 'aso', 'vencimento'], funcao: ['funcao', 'cargo'], setor: ['setor', 'area'] };
 
-function bulkColumns() { return [{ key: 'nome', label: 'Nome' }, { key: 'arquivo', label: 'NOME_ARQUIVO' }, ...(asksCompany() ? [{ key: 'empresa', label: 'Empresa' }] : []), ...formFields(layout.config).map((f) => ({ key: f.key, label: f.label }))]; }
+function bulkColumns() { return [{ key: 'nome', label: 'Nome' }, { key: 'arquivo', label: keyLabel() }, ...(asksCompany() ? [{ key: 'empresa', label: 'Empresa' }] : []), ...formFields(layout.config).map((f) => ({ key: f.key, label: f.label }))]; }
 function addBulkRow(values = {}) {
   const tr = document.createElement('tr');
   tr.innerHTML = `<td class="n"></td>${bulk.cols.map((c) => `<td><input data-k="${c.key}" value="${esc(values[c.key] || '')}" placeholder="${esc(c.label)}"></td>`).join('')}<td class="n"><button class="icon-btn sm" type="button" aria-label="Remover linha">×</button></td>`;
@@ -193,7 +202,7 @@ async function runBulk() {
   if (!rows.length) { err.textContent = 'Cole ou preencha pelo menos uma linha.'; err.hidden = false; return; }
   const needCo = asksCompany();
   const bad = rows.filter((r) => !r.nome || !r.arquivo || (needCo && !r.empresa));
-  if (bad.length) { err.textContent = `${bad.length} linha(s) sem Nome, NOME_ARQUIVO${needCo ? ' ou Empresa' : ''}. Corrija antes de importar.`; err.hidden = false; return; }
+  if (bad.length) { err.textContent = `${bad.length} linha(s) sem Nome, ${keyLabel()}${needCo ? ' ou Empresa' : ''}. Corrija antes de importar.`; err.hidden = false; return; }
   const btn = $('#bulk-go'); setBusy(btn, true, 'Importando…');
   try {
     const records = rows.map((r) => ({ name: r.nome, fileName: r.arquivo, company: needCo ? r.empresa : (layout.company || settingsCompany), data: Object.fromEntries(Object.entries(r).filter(([k, v]) => !['nome', 'arquivo', 'empresa'].includes(k) && v).map(([k, v]) => [k, BUILTIN_FIELDS[k]?.type === 'date' ? toIsoDate(v) : v])), url: badgeUrl(r.arquivo), layoutId: layout.id, layoutName: layout.name }));
@@ -255,6 +264,7 @@ async function main() {
   const st = await getSettings();
   settingsCompany = st.company || '';
   const cfgBase = st.baseUrl || shell.health.baseUrl;
+  idBaseUrl = st.idBaseUrl || ID_URL_FALLBACK;
   baseUrl = cfgBase ? (cfgBase.endsWith('/') ? cfgBase : `${cfgBase}/`) : BASE_URL_FALLBACK;
   try {
     await loadQr();

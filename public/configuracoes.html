@@ -30,6 +30,7 @@
         <div class="card-body stack">
           <label class="field"><span id="company-label">Empresa padrão</span><input id="c-company" placeholder="Ex.: JDE PEET'S" maxlength="160"><small id="company-hint">Preenche o campo Empresa quando o layout não define uma.</small></label>
           <label class="field inline-check" id="ask-wrap" hidden><span class="row"><input type="checkbox" id="c-ask"> Pedir a empresa na hora de gerar o crachá (terceiros esporádicos)</span><small>No gerador e na importação do Excel aparece o campo Empresa. A empresa acima fica como valor de referência do layout.</small></label>
+          <label class="field inline-check" id="idm-wrap" hidden><span class="row"><input type="checkbox" id="c-idm"> O link do QR usa o ID, em vez do NOME_ARQUIVO (terceiros)</span><small>O gerador passa a pedir o ID (ex.: T-002) e o QR aponta para o endereço de terceiros.</small></label>
           <div class="field"><span>Logo</span>
             <div class="logo-box"><img id="logo-prev" alt="Logo" hidden><span id="logo-empty" class="muted small">Nenhuma logo definida</span></div>
             <div class="row wrap"><label class="btn btn-sm"><input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" hidden><span data-icon="upload"></span>Enviar logo</label><button class="btn btn-ghost btn-sm" id="logo-clear" type="button">Remover</button></div>
@@ -51,6 +52,7 @@
         <div class="card-head"><div><h2>QR Code</h2><p class="muted small">Vale para todos os layouts.</p></div></div>
         <div class="card-body stack">
           <label class="field"><span>Endereço base</span><input id="c-base" type="url" placeholder="https://…/colaboradores/" maxlength="300"><small>O QR final é: <code id="c-example" class="small"></code></small></label>
+          <label class="field"><span>Endereço de terceiros (por ID)</span><input id="c-idbase" type="url" placeholder="https://…/terceiro.html?id=" maxlength="300"><small>O QR final é: <code id="c-idexample" class="small"></code></small></label>
           <button class="btn btn-ghost btn-sm" id="c-base-reset" type="button">Usar o endereço original do sistema</button>
         </div>
       </section>

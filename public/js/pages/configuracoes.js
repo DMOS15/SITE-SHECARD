@@ -6,8 +6,9 @@ import { $, confirmDialog, esc, fileToDataUrl, hydrateIcons, initShell, setBusy,
 
 let layouts = [];
 let fallbackBase = '';
-const g = { company: '', logoUrl: '', baseUrl: '', defaultPage: 'a4' }; // padrão geral (layouts novos)
-const l = { company: '', logoUrl: '', askCompany: false };               // layout selecionado
+const g = { company: '', logoUrl: '', baseUrl: '', idBaseUrl: '', defaultPage: 'a4' }; // padrão geral (layouts novos)
+const l = { company: '', logoUrl: '', askCompany: false, idMode: false };
+const ID_FALLBACK = 'https://dmos15.github.io/treinamentos-colaboradores/terceiro.html?id=';               // layout selecionado
 let scope = '';        // '' = padrão geral; senão id do layout
 let defaultId = '';
 let dirty = false;
@@ -19,14 +20,14 @@ const logoOf = (cfg) => cfg.layers?.find((x) => x.type === 'image' && /logo/i.te
 
 function loadScope() {
   const lay = layoutOf(scope);
-  if (lay) Object.assign(l, { company: lay.company || '', logoUrl: logoOf(lay.config), askCompany: !!lay.config.askCompany });
+  if (lay) Object.assign(l, { company: lay.company || '', logoUrl: logoOf(lay.config), askCompany: !!lay.config.askCompany, idMode: !!lay.config.idMode });
   const on = !!lay;
   $('#company-label').textContent = on ? 'Empresa deste layout' : 'Empresa padrão (layouts novos)';
   $('#company-hint').textContent = on ? 'Só este layout muda. Os outros layouts continuam com a empresa deles.' : 'Usada ao criar layouts novos. Layouts já criados não mudam.';
   $('#id-note').textContent = on ? `Valem somente para o layout "${lay.name}".` : 'Usadas ao criar crachás e layouts novos.';
   $('#logo-hint').textContent = on ? 'Troca a logo somente neste layout.' : 'Entra automaticamente nos layouts novos.';
   $('#scope-note').textContent = on ? 'Empresa, logo e a opção de pedir empresa serão salvas neste layout. Endereço do QR, layout padrão e tamanho de página continuam gerais.' : 'Padrão geral: vale para layouts novos. Escolha um layout para configurar só ele.';
-  $('#ask-wrap').hidden = !on; $('#page-wrap').hidden = on; $('#logo-apply').hidden = on;
+  $('#ask-wrap').hidden = !on; $('#idm-wrap').hidden = !on; $('#c-idm').checked = !!l.idMode; $('#page-wrap').hidden = on; $('#logo-apply').hidden = on;
   $('#c-company').value = cur().company; $('#c-ask').checked = !!l.askCompany;
   paintLogo(); paintLayout();
 }
@@ -38,6 +39,7 @@ function paintLogo() {
 }
 function paintExample() {
   const base = g.baseUrl || fallbackBase || '';
+  $('#c-idexample').textContent = `${g.idBaseUrl || ID_FALLBACK}T-002`;
   $('#c-example').textContent = `${base}${base.endsWith('/') || !base ? '' : '/'}NOME_ARQUIVO.html`;
 }
 async function paintLayout() {
@@ -58,7 +60,7 @@ async function save() {
       const cfg = JSON.parse(JSON.stringify(lay.config));
       applyLogo(cfg, l.logoUrl, { overwrite: true });
       if (!l.logoUrl) cfg.layers.forEach((x) => { if (x.type === 'image' && /logo/i.test(x.name || '')) x.src = ''; });
-      cfg.askCompany = !!l.askCompany;
+      cfg.askCompany = !!l.askCompany; cfg.idMode = !!l.idMode;
       await api.saveLayout({ id: lay.id, name: lay.name, company: l.company.trim(), isDefault: lay.isDefault, config: cfg, note: 'Configurações do layout' });
     }
     if (defaultId && !layouts.find((x) => x.isDefault && x.id === defaultId)) await api.setDefaultLayout(defaultId);
@@ -91,8 +93,10 @@ function bind() {
   });
   $('#c-company').addEventListener('input', (e) => { cur().company = e.target.value; mark(); });
   $('#c-ask').addEventListener('change', (e) => { l.askCompany = e.target.checked; mark(); paintLayout(); });
+  $('#c-idm').addEventListener('change', (e) => { l.idMode = e.target.checked; mark(); });
+  $('#c-idbase').addEventListener('input', (e) => { g.idBaseUrl = e.target.value.trim(); paintExample(); mark(); });
   $('#c-base').addEventListener('input', (e) => { g.baseUrl = e.target.value.trim(); paintExample(); mark(); });
-  $('#c-base-reset').addEventListener('click', () => { g.baseUrl = ''; $('#c-base').value = ''; paintExample(); mark(); });
+  $('#c-base-reset').addEventListener('click', () => { g.baseUrl = ''; g.idBaseUrl = ''; $('#c-base').value = ''; $('#c-idbase').value = ''; paintExample(); mark(); });
   $('#c-page').addEventListener('change', (e) => { g.defaultPage = e.target.value; mark(); });
   $('#c-layout').addEventListener('change', (e) => { defaultId = e.target.value; mark(); if (!scope) paintLayout(); });
   $('#logo-file').addEventListener('change', async (e) => {
@@ -114,11 +118,11 @@ async function main() {
   try {
     const [res, list] = await Promise.all([api.getSettings(), getLayouts()]);
     layouts = list; fallbackBase = res.fallbackBaseUrl || '';
-    Object.assign(g, { company: '', logoUrl: '', baseUrl: '', defaultPage: 'a4' }, res.settings);
+    Object.assign(g, { company: '', logoUrl: '', baseUrl: '', idBaseUrl: '', defaultPage: 'a4' }, res.settings);
     if (!PAGE_PRESETS[g.defaultPage]) g.defaultPage = 'a4';
     defaultId = (layouts.find((x) => x.isDefault) || layouts[0])?.id || '';
     $('#c-scope').innerHTML = `<option value="">Padrão geral (layouts novos)</option>${layouts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.company ? ` — ${esc(x.company)}` : ''}</option>`).join('')}`;
-    $('#c-base').value = g.baseUrl; $('#c-base').placeholder = fallbackBase;
+    $('#c-base').value = g.baseUrl; $('#c-idbase').value = g.idBaseUrl; $('#c-idbase').placeholder = ID_FALLBACK; $('#c-base').placeholder = fallbackBase;
     $('#c-layout').innerHTML = layouts.map((x) => `<option value="${x.id}" ${x.id === defaultId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
     $('#c-page').innerHTML = Object.entries(PAGE_PRESETS).filter(([k]) => k !== 'custom').map(([k, p]) => `<option value="${k}" ${k === g.defaultPage ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
     paintExample(); bind(); loadScope();
