@@ -157,7 +157,7 @@ export function ensureV2(input) {
   if (!cfg || typeof cfg !== 'object') return configFromPreset('corporate');
   if (cfg.v !== 2) cfg = Array.isArray(cfg.layers) ? cfg : migrateV1(cfg);
   const base = defaultConfig();
-  const out = { v: 2, page: { ...base.page, ...(cfg.page || {}) }, canvas: { ...base.canvas, ...(cfg.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.canvas?.bgImage || {}) } }, layers: [] };
+  const out = { v: 2, page: { ...base.page, ...(cfg.page || {}) }, canvas: { ...base.canvas, ...(cfg.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.canvas?.bgImage || {}) } }, layers: [], askCompany: !!cfg.askCompany };
   out.layers = (cfg.layers || []).map((l) => ({ ...(layer[l.type]?.(l.name || l.type) || common(l.type || 'shape', l.name || '')), ...l, id: l.id || uid() }));
   return out;
 }

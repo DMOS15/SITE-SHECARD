@@ -18,30 +18,37 @@
       <div class="row"><button class="btn btn-primary" id="save-all" type="button"><span data-icon="check"></span>Salvar configurações</button></div>
     </div>
 
+    <section class="card scope-card">
+      <div class="card-body row wrap spread">
+        <label class="field grow"><span>Aplicar as configurações a</span><select id="c-scope"></select><small id="scope-note"></small></label>
+      </div>
+    </section>
+
     <div class="cfg-grid">
       <section class="card">
-        <div class="card-head"><div><h2>Identidade</h2><p class="muted small">Usada ao criar crachás e layouts novos.</p></div></div>
+        <div class="card-head"><div><h2>Identidade</h2><p class="muted small" id="id-note">Usada ao criar crachás e layouts novos.</p></div></div>
         <div class="card-body stack">
-          <label class="field"><span>Empresa padrão</span><input id="c-company" placeholder="Ex.: JDE PEET'S" maxlength="160"><small>Preenche o campo Empresa quando o layout não define uma.</small></label>
-          <div class="field"><span>Logo padrão</span>
-            <div class="logo-box"><img id="logo-prev" alt="Logo padrão" hidden><span id="logo-empty" class="muted small">Nenhuma logo definida</span></div>
+          <label class="field"><span id="company-label">Empresa padrão</span><input id="c-company" placeholder="Ex.: JDE PEET'S" maxlength="160"><small id="company-hint">Preenche o campo Empresa quando o layout não define uma.</small></label>
+          <label class="field inline-check" id="ask-wrap" hidden><span class="row"><input type="checkbox" id="c-ask"> Pedir a empresa na hora de gerar o crachá (terceiros esporádicos)</span><small>No gerador e na importação do Excel aparece o campo Empresa. A empresa acima fica como valor de referência do layout.</small></label>
+          <div class="field"><span>Logo</span>
+            <div class="logo-box"><img id="logo-prev" alt="Logo" hidden><span id="logo-empty" class="muted small">Nenhuma logo definida</span></div>
             <div class="row wrap"><label class="btn btn-sm"><input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" hidden><span data-icon="upload"></span>Enviar logo</label><button class="btn btn-ghost btn-sm" id="logo-clear" type="button">Remover</button></div>
-            <small>Entra automaticamente nos layouts novos. Para trocar nos layouts já existentes, use o botão abaixo.</small></div>
+            <small id="logo-hint">Entra automaticamente nos layouts novos.</small></div>
           <button class="btn" id="logo-apply" type="button"><span data-icon="refresh"></span>Aplicar a logo em todos os layouts</button>
         </div>
       </section>
 
       <section class="card">
-        <div class="card-head"><div><h2>Layout e página</h2><p class="muted small">O que aparece selecionado ao abrir o gerador.</p></div><a class="btn btn-ghost btn-sm" href="/editor">Abrir editor →</a></div>
+        <div class="card-head"><div><h2>Layout e página</h2><p class="muted small">O que aparece ao abrir o gerador.</p></div><a class="btn btn-ghost btn-sm" href="/editor">Abrir editor →</a></div>
         <div class="card-body stack">
-          <label class="field"><span>Layout padrão</span><select id="c-layout"></select><small>Crachás novos começam com este layout. Edite o desenho no Editor de layout.</small></label>
-          <div class="cfg-prev"><canvas id="layout-prev" width="170" height="240" aria-label="Pré-visualização do layout padrão"></canvas></div>
-          <label class="field"><span>Tamanho de página para layouts novos</span><select id="c-page"></select></label>
+          <label class="field"><span>Layout padrão</span><select id="c-layout"></select><small>Crachás novos começam com este layout.</small></label>
+          <div class="cfg-prev"><canvas id="layout-prev" width="170" height="240" aria-label="Pré-visualização do layout"></canvas></div>
+          <label class="field" id="page-wrap"><span>Tamanho de página para layouts novos</span><select id="c-page"></select></label>
         </div>
       </section>
 
       <section class="card">
-        <div class="card-head"><div><h2>QR Code</h2><p class="muted small">Para onde o QR de cada crachá aponta.</p></div></div>
+        <div class="card-head"><div><h2>QR Code</h2><p class="muted small">Vale para todos os layouts.</p></div></div>
         <div class="card-body stack">
           <label class="field"><span>Endereço base</span><input id="c-base" type="url" placeholder="https://…/colaboradores/" maxlength="300"><small>O QR final é: <code id="c-example" class="small"></code></small></label>
           <button class="btn btn-ghost btn-sm" id="c-base-reset" type="button">Usar o endereço original do sistema</button>

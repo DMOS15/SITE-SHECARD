@@ -10,7 +10,7 @@ let baseUrl = BASE_URL_FALLBACK;
 let settingsCompany = '';
 let layouts = [];
 let layout = null;
-const state = { id: null, name: '', fileName: '', data: {}, photoUrl: '', createdAt: null };
+const state = { id: null, name: '', company: '', fileName: '', data: {}, photoUrl: '', createdAt: null };
 let dirty = false;
 let saving = null;
 
@@ -20,7 +20,8 @@ const SAMPLE = { name: 'NOME DO COLABORADOR', fileName: '000_EXEMPLO' };
 function currentBadge({ forPreview = false } = {}) {
   const sample = forPreview && !state.name ? SAMPLE.name : state.name;
   const file = forPreview && !state.fileName ? SAMPLE.fileName : state.fileName;
-  return withCompany({ id: state.id || 'preview', name: sample, fileName: file, data: state.data, photoUrl: state.photoUrl, url: badgeUrl(file), createdAt: state.createdAt }, layout);
+  const company = layout?.config?.askCompany ? (state.company || (forPreview ? 'NOME DA EMPRESA' : '')) : '';
+  return withCompany({ id: state.id || 'preview', name: sample, company, fileName: file, data: state.data, photoUrl: state.photoUrl, url: badgeUrl(file), createdAt: state.createdAt }, layout);
 }
 
 const paint = debounce(async () => {
@@ -32,7 +33,11 @@ const paint = debounce(async () => {
   $('#prev-meta').textContent = `Layout: ${layout.name}`;
 }, 60);
 
+const asksCompany = () => !!layout?.config?.askCompany;
+const badgeCompany = () => (asksCompany() ? state.company.trim() : (layout.company || settingsCompany));
+
 function renderDynamicFields() {
+  $('#company-wrap').hidden = !asksCompany(); $('#f-company').value = state.company;
   const extras = formFields(layout.config);
   $('#dynamic-fields').innerHTML = extras.map((f) => `<label class="field"><span>${esc(f.label)}</span><input data-key="${f.key}" type="${f.type === 'date' ? 'date' : 'text'}" value="${esc(state.data[f.key] || '')}" ${f.key === 'validade' ? 'required' : ''}></label>`).join('');
   document.querySelectorAll('#dynamic-fields input').forEach((input) => input.addEventListener('input', () => { state.data[input.dataset.key] = input.value; dirty = true; paint(); }));
@@ -62,13 +67,13 @@ function selectLayout(id) {
 }
 
 function loadBadge(b) {
-  Object.assign(state, { id: b.id, name: b.name, fileName: b.fileName, data: { ...(b.data || {}) }, photoUrl: b.photoUrl || '', createdAt: b.createdAt });
+  Object.assign(state, { id: b.id, name: b.name, company: b.company || '', fileName: b.fileName, data: { ...(b.data || {}) }, photoUrl: b.photoUrl || '', createdAt: b.createdAt });
   if (b.layoutId && layouts.some((l) => l.id === b.layoutId)) selectLayout(b.layoutId);
   syncForm(); setSaveLabel(); renderDynamicFields(); paint(); dirty = false;
 }
 
 function resetForm() {
-  Object.assign(state, { id: null, name: '', fileName: '', data: {}, photoUrl: '', createdAt: null });
+  Object.assign(state, { id: null, name: '', company: '', fileName: '', data: {}, photoUrl: '', createdAt: null });
   $('#form-error').hidden = true; syncForm(); setSaveLabel(); renderDynamicFields(); paint(); dirty = false;
   history.replaceState(null, '', '/');
 }
@@ -78,6 +83,7 @@ function validate() {
   if (!state.fileName.trim()) errors.push('Informe o NOME_ARQUIVO.');
   else if (/[\\/:*?"<>|#%]/.test(state.fileName)) errors.push('NOME_ARQUIVO não pode conter \\ / : * ? " < > | # %');
   if (!state.name.trim()) errors.push('Informe o nome do colaborador.');
+  if (asksCompany() && !state.company.trim()) errors.push('Informe a empresa.');
   if (hasPhoto(layout.config) && !state.photoUrl) errors.push('Este layout exige a foto do colaborador.');
   for (const f of formFields(layout.config)) if (f.key === 'validade' && !state.data.validade) errors.push('Informe a validade (ASO).');
   const box = $('#form-error'); box.hidden = !errors.length; box.textContent = errors.join(' ');
@@ -88,7 +94,7 @@ async function save({ silent = false } = {}) {
   if (!validate()) throw new Error('Corrija os campos destacados.');
   if (saving) return saving;
   saving = (async () => {
-    const record = { id: state.id || undefined, name: state.name.trim(), fileName: state.fileName.trim(), company: layout.company || settingsCompany, data: state.data, photoUrl: state.photoUrl, url: badgeUrl(state.fileName.trim()), layoutId: layout.id, layoutName: layout.name };
+    const record = { id: state.id || undefined, name: state.name.trim(), fileName: state.fileName.trim(), company: badgeCompany(), data: state.data, photoUrl: state.photoUrl, url: badgeUrl(state.fileName.trim()), layoutId: layout.id, layoutName: layout.name };
     const res = await api.saveBadges([record]);
     const saved = res.items[0];
     Object.assign(state, { id: saved.id, createdAt: saved.createdAt }); dirty = false; setSaveLabel(); syncForm();
@@ -143,7 +149,7 @@ const bulk = { cols: [] };
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 const ALIASES = { nome: ['nome', 'nomecolaborador', 'colaborador'], arquivo: ['nomearquivo', 'arquivo', 'matricula', 'chapa', 'id'], validade: ['validade', 'validadeaso', 'aso', 'vencimento'], funcao: ['funcao', 'cargo'], setor: ['setor', 'area'] };
 
-function bulkColumns() { return [{ key: 'nome', label: 'Nome' }, { key: 'arquivo', label: 'NOME_ARQUIVO' }, ...formFields(layout.config).map((f) => ({ key: f.key, label: f.label }))]; }
+function bulkColumns() { return [{ key: 'nome', label: 'Nome' }, { key: 'arquivo', label: 'NOME_ARQUIVO' }, ...(asksCompany() ? [{ key: 'empresa', label: 'Empresa' }] : []), ...formFields(layout.config).map((f) => ({ key: f.key, label: f.label }))]; }
 function addBulkRow(values = {}) {
   const tr = document.createElement('tr');
   tr.innerHTML = `<td class="n"></td>${bulk.cols.map((c) => `<td><input data-k="${c.key}" value="${esc(values[c.key] || '')}" placeholder="${esc(c.label)}"></td>`).join('')}<td class="n"><button class="icon-btn sm" type="button" aria-label="Remover linha">×</button></td>`;
@@ -177,7 +183,7 @@ function fillFromPaste(text) {
 }
 function openBulk() {
   bulk.cols = bulkColumns();
-  $('#bulk-head').innerHTML = `<tr><th class="n">#</th>${bulk.cols.map((c) => `<th>${esc(c.label)}${['nome', 'arquivo'].includes(c.key) ? ' *' : ''}</th>`).join('')}<th></th></tr>`;
+  $('#bulk-head').innerHTML = `<tr><th class="n">#</th>${bulk.cols.map((c) => `<th>${esc(c.label)}${['nome', 'arquivo', 'empresa'].includes(c.key) ? ' *' : ''}</th>`).join('')}<th></th></tr>`;
   $('#bulk-help').textContent = `Copie as colunas do Excel (com ou sem cabeçalho) e cole na primeira célula. Colunas: ${bulk.cols.map((c) => c.label).join(' · ')}.`;
   $('#bulk-body').innerHTML = ''; $('#bulk-error').hidden = true;
   addBulkRow(); addBulkRow(); addBulkRow(); $('#bulk-dialog').showModal(); $('#bulk-body input').focus();
@@ -185,11 +191,12 @@ function openBulk() {
 async function runBulk() {
   const rows = bulkRows(); const err = $('#bulk-error'); err.hidden = true;
   if (!rows.length) { err.textContent = 'Cole ou preencha pelo menos uma linha.'; err.hidden = false; return; }
-  const bad = rows.filter((r) => !r.nome || !r.arquivo);
-  if (bad.length) { err.textContent = `${bad.length} linha(s) sem Nome ou NOME_ARQUIVO. Corrija antes de importar.`; err.hidden = false; return; }
+  const needCo = asksCompany();
+  const bad = rows.filter((r) => !r.nome || !r.arquivo || (needCo && !r.empresa));
+  if (bad.length) { err.textContent = `${bad.length} linha(s) sem Nome, NOME_ARQUIVO${needCo ? ' ou Empresa' : ''}. Corrija antes de importar.`; err.hidden = false; return; }
   const btn = $('#bulk-go'); setBusy(btn, true, 'Importando…');
   try {
-    const records = rows.map((r) => ({ name: r.nome, fileName: r.arquivo, company: layout.company || settingsCompany, data: Object.fromEntries(Object.entries(r).filter(([k, v]) => !['nome', 'arquivo'].includes(k) && v).map(([k, v]) => [k, BUILTIN_FIELDS[k]?.type === 'date' ? toIsoDate(v) : v])), url: badgeUrl(r.arquivo), layoutId: layout.id, layoutName: layout.name }));
+    const records = rows.map((r) => ({ name: r.nome, fileName: r.arquivo, company: needCo ? r.empresa : (layout.company || settingsCompany), data: Object.fromEntries(Object.entries(r).filter(([k, v]) => !['nome', 'arquivo', 'empresa'].includes(k) && v).map(([k, v]) => [k, BUILTIN_FIELDS[k]?.type === 'date' ? toIsoDate(v) : v])), url: badgeUrl(r.arquivo), layoutId: layout.id, layoutName: layout.name }));
     let created = 0; let updated = 0; const errors = [];
     for (let i = 0; i < records.length; i += 100) {
       const res = await api.saveBadges(records.slice(i, i + 100)); created += res.created; updated += res.updated; errors.push(...res.errors);
@@ -212,6 +219,7 @@ function bind() {
   });
   $('#combo-list').addEventListener('mousedown', (e) => { const b = e.target.closest('.combo-item'); if (b) { e.preventDefault(); loadBadge(comboItems[Number(b.dataset.i)]); closeCombo(); } });
   document.addEventListener('click', (e) => { if (!$('#combo').contains(e.target)) closeCombo(); });
+  $('#f-company').addEventListener('input', (e) => { state.company = e.target.value; dirty = true; paint(); });
   $('#f-name').addEventListener('input', (e) => { state.name = e.target.value; dirty = true; paint(); });
   $('#layout-select').addEventListener('change', (e) => selectLayout(e.target.value));
   $('#reset-form').addEventListener('click', resetForm);

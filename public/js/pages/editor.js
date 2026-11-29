@@ -572,6 +572,7 @@ function panelPage() {
   const p = config.page; const custom = p.preset === 'custom';
   return `<div class="ed-section"><h3>Layout</h3><div class="prop-grid">
       <label class="full"><span class="mini-label">Empresa (preenche o campo Empresa)</span><input type="text" data-m="company" value="${esc(meta.company)}"></label>
+      <label class="full inline-check"><input type="checkbox" data-ask="1" ${config.askCompany ? 'checked' : ''}> <span>Pedir a empresa na hora de gerar o crachá (terceiros esporádicos)</span></label>
       <label class="full inline-check"><input type="checkbox" data-m="isDefault" ${meta.isDefault ? 'checked' : ''}> <span>Usar como layout padrão da equipe</span></label></div></div>
     <div class="ed-section"><h3>Tamanho da página</h3><div class="prop-grid">
       <label class="full"><span class="mini-label">Formato de impressão</span><select data-pg="preset">${Object.entries(PAGE_PRESETS).map(([k, v]) => `<option value="${k}" ${k === p.preset ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>
@@ -710,7 +711,8 @@ function onPropInput(e) {
     if (k === 'preset') { const pr = PAGE_PRESETS[v]; applyPage({ preset: v, widthMm: v === 'custom' ? p.widthMm : pr.widthMm, heightMm: v === 'custom' ? p.heightMm : pr.heightMm }); }
     else applyPage({ ...p, preset: 'custom', [k]: v });
     return;
-  } else if (el.dataset.m) { meta[el.dataset.m] = parseVal(el); if (el.dataset.m === 'name') $('#layout-name').value = meta.name; }
+  } else if (el.dataset.ask) { config.askCompany = !!el.checked; }
+  else if (el.dataset.m) { meta[el.dataset.m] = parseVal(el); if (el.dataset.m === 'name') $('#layout-name').value = meta.name; }
   else if (el.dataset.s) sample.name = el.value;
   else if (el.dataset.sd) sample.data[el.dataset.sd] = el.value;
   else return;

@@ -247,3 +247,4 @@ body.editor-body { overflow: hidden; }
 .logo-box img { max-width: 100%; max-height: 90px; object-fit: contain; }
 .cfg-prev { display: grid; place-items: center; padding: 8px; border-radius: 12px; background: var(--bg-soft, #0000000a); }
 .cfg-prev canvas { max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 6px 20px #0003; }
+.scope-card { margin-bottom: 20px; } .inline-check > span.row { gap: 8px; align-items: center; color: var(--text); font-weight: 600; }
