@@ -5,19 +5,22 @@ import { loadScript } from './ui.js';
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 
 /** items: [{ badge, config }]. Retorna um objeto jsPDF com uma página por crachá. */
-export async function buildPdf(items, { dpi = 300, onProgress = () => {} } = {}) {
+export async function buildPdf(items, { dpi, onProgress = () => {} } = {}) {
   await loadScript(JSPDF, () => window.jspdf?.jsPDF);
   const { jsPDF } = window.jspdf;
   let pdf = null;
   for (let i = 0; i < items.length; i += 1) {
     const { badge, config } = items[i];
     onProgress(i, items.length);
-    const canvas = await renderForExport(config, badge, dpi);
+    const pr = config.print || {};
+    const useDpi = dpi || Math.min(1200, Math.max(150, Number(pr.dpi) || 300));
+    const canvas = await renderForExport(config, badge, useDpi);
     const { widthMm: w, heightMm: h } = config.page;
     const orientation = w > h ? 'landscape' : 'portrait';
     if (!pdf) pdf = new jsPDF({ unit: 'mm', format: [w, h], orientation, compress: true });
     else pdf.addPage([w, h], orientation);
-    pdf.addImage(canvas, 'PNG', 0, 0, w, h, undefined, 'FAST');
+    // Calibração: desloca a arte (mm) para compensar a margem da impressora; o tamanho da página/arte não muda.
+    pdf.addImage(canvas, 'PNG', Number(pr.offsetXMm) || 0, Number(pr.offsetYMm) || 0, w, h, undefined, 'FAST');
     canvas.width = canvas.height = 0; // libera memória
     await new Promise((r) => setTimeout(r, 0));
   }

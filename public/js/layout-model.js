@@ -61,6 +61,7 @@ export function defaultConfig(h = 480) {
   return {
     v: 2,
     page: { preset: 'a4', widthMm: 210, heightMm: 297 },
+    print: { dpi: 300, offsetXMm: 0, offsetYMm: 0 },
     canvas: { background: BRAND.bg, radius: 16, borderWidth: 1, borderColor: BRAND.border, bgGradient: { on: false, color2: '#E8D8C6', angle: 180 }, bgImage: { src: '', fit: 'cover', opacity: 1, zoom: 1, cx: 0, cy: 0 } },
     layers: [],
     _h: h,
@@ -157,7 +158,7 @@ export function ensureV2(input) {
   if (!cfg || typeof cfg !== 'object') return configFromPreset('corporate');
   if (cfg.v !== 2) cfg = Array.isArray(cfg.layers) ? cfg : migrateV1(cfg);
   const base = defaultConfig();
-  const out = { v: 2, page: { ...base.page, ...(cfg.page || {}) }, canvas: { ...base.canvas, ...(cfg.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.canvas?.bgImage || {}) } }, layers: [], askCompany: !!cfg.askCompany, idMode: !!cfg.idMode };
+  const out = { v: 2, page: { ...base.page, ...(cfg.page || {}) }, canvas: { ...base.canvas, ...(cfg.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.canvas?.bgImage || {}) } }, print: { ...base.print, ...(cfg.print || {}) }, layers: [], askCompany: !!cfg.askCompany, idMode: !!cfg.idMode };
   out.layers = (cfg.layers || []).map((l) => ({ ...(layer[l.type]?.(l.name || l.type) || common(l.type || 'shape', l.name || '')), ...l, id: l.id || uid() }));
   return out;
 }

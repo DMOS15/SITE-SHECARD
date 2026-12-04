@@ -577,11 +577,16 @@ function panelPage() {
       <label class="full inline-check"><input type="checkbox" data-m="isDefault" ${meta.isDefault ? 'checked' : ''}> <span>Usar como layout padrão da equipe</span></label></div></div>
     <div class="ed-section"><h3>Tamanho da página</h3><div class="prop-grid">
       <label class="full"><span class="mini-label">Formato de impressão</span><select data-pg="preset">${Object.entries(PAGE_PRESETS).map(([k, v]) => `<option value="${k}" ${k === p.preset ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>
-      <label><span class="mini-label">Largura (mm)</span><input type="number" data-pg="widthMm" value="${p.widthMm}" min="20" max="500" ${custom ? '' : 'disabled'}></label>
-      <label><span class="mini-label">Altura (mm)</span><input type="number" data-pg="heightMm" value="${p.heightMm}" min="20" max="700" ${custom ? '' : 'disabled'}></label>
+      <label><span class="mini-label">Largura (mm)</span><input type="number" data-pg="widthMm" value="${p.widthMm}" min="20" max="700" step="0.1" inputmode="decimal"></label>
+      <label><span class="mini-label">Altura (mm)</span><input type="number" data-pg="heightMm" value="${p.heightMm}" min="20" max="700" step="0.1" inputmode="decimal"></label>
       <button type="button" class="btn btn-sm full" data-act2="swap">Girar orientação (${p.widthMm >= p.heightMm ? 'horizontal' : 'vertical'})</button>
       <label class="full inline-check"><input type="checkbox" id="rescale" checked> <span>Reposicionar elementos ao mudar a proporção</span></label></div>
-      <p class="muted small" style="margin-top:10px">Use “Personalizado” para digitar qualquer medida em milímetros. O PDF sai exatamente nesse tamanho.</p></div>`;
+      <p class="muted small" style="margin-top:10px">Digite qualquer medida em milímetros (aceita decimais, ex.: 53,98 × 85,6). O PDF sai exatamente nesse tamanho de página; na impressão escolha “Tamanho real / 100%”, sem “ajustar à página”.</p></div>
+    <div class="ed-section"><h3>Impressão no cartão PVC</h3><div class="prop-grid">
+      <label class="full"><span class="mini-label">Resolução do PDF</span><select data-pr="dpi">${[300, 600, 1200].map((d) => `<option value="${d}" ${Number(config.print?.dpi || 300) === d ? 'selected' : ''}>${d} dpi${d === 300 ? ' (padrão)' : ''}</option>`).join('')}</select></label>
+      <label><span class="mini-label">Ajuste horizontal (mm)</span><input type="number" data-pr="offsetXMm" value="${config.print?.offsetXMm || 0}" min="-5" max="5" step="0.1" inputmode="decimal"></label>
+      <label><span class="mini-label">Ajuste vertical (mm)</span><input type="number" data-pr="offsetYMm" value="${config.print?.offsetYMm || 0}" min="-5" max="5" step="0.1" inputmode="decimal"></label></div>
+      <p class="muted small" style="margin-top:10px">Se a impressão sair deslocada no cartão, imprima um teste e corrija aqui (positivo = para a direita / para baixo). O ajuste vale para este layout.</p></div>`;
 }
 function panelLibrary() {
   const items = layouts.map((l) => ({ id: l.id, name: l.id === meta.id ? meta.name : l.name, isDefault: l.id === meta.id ? meta.isDefault : l.isDefault, page: l.id === meta.id ? config.page : l.config.page }));
@@ -629,7 +634,8 @@ function applyPage(next) {
     const k = newRatio / oldRatio;
     config.layers.forEach((l) => { l.y = r1(l.y * k); if (l.type === 'shape' || l.type === 'text') l.h = r1(l.h * k); });
   }
-  config.page = { preset: next.preset, widthMm: clamp(Number(next.widthMm) || 100, 20, 700), heightMm: clamp(Number(next.heightMm) || 150, 20, 700) };
+  const mm = (v, d) => Math.round(clamp(Number(v) || d, 20, 700) * 10) / 10;
+  config.page = { preset: next.preset, widthMm: mm(next.widthMm, 100), heightMm: mm(next.heightMm, 150) };
   commit(); renderPanel(); if (fitMode) fit(); else applyZoom();
 }
 
@@ -712,6 +718,9 @@ function onPropInput(e) {
     if (k === 'preset') { const pr = PAGE_PRESETS[v]; applyPage({ preset: v, widthMm: v === 'custom' ? p.widthMm : pr.widthMm, heightMm: v === 'custom' ? p.heightMm : pr.heightMm }); }
     else applyPage({ ...p, preset: 'custom', [k]: v });
     return;
+  } else if (el.dataset.pr) {
+    if (!isChange) return; const k = el.dataset.pr; const v = Number(el.value) || 0;
+    config.print = { dpi: 300, offsetXMm: 0, offsetYMm: 0, ...(config.print || {}), [k]: k === 'dpi' ? v : clamp(v, -5, 5) }; commit(); return;
   } else if (el.dataset.idm) { config.idMode = !!el.checked; }
   else if (el.dataset.ask) { config.askCompany = !!el.checked; }
   else if (el.dataset.m) { meta[el.dataset.m] = parseVal(el); if (el.dataset.m === 'name') $('#layout-name').value = meta.name; }
