@@ -35,14 +35,19 @@ export function createPgStore(connectionString) {
     kind: 'postgres',
     async ping() { await run('select 1'); return true; },
 
-    async listBadges({ q: term = '', page = 1, limit = 50, trash = false, layoutId = '' } = {}) {
+    async listBadges({ q: term = '', page = 1, limit = 50, trash = false, layoutId = '', printed = '' } = {}) {
       const params = []; const where = [trash ? 'deleted_at is not null' : 'deleted_at is null'];
       if (term.trim()) { params.push(`%${term.trim().toLowerCase()}%`); where.push(`lower(name || ' ' || company || ' ' || file_name || ' ' || data::text) like $${params.length}`); }
       if (layoutId) { params.push(layoutId); where.push(`layout_id = $${params.length}`); }
+      const hasDl = `exists (select 1 from badge_versions e where e.badge_id = badges.id and e.action in ('pdf','print'))`;
+      if (printed === 'yes') where.push(hasDl); else if (printed === 'no') where.push(`not ${hasDl}`);
       const w = where.join(' and ');
       const total = await run(`select count(*)::int as n from badges where ${w}`, params);
       const lim = Math.min(200, Math.max(1, limit));
-      const items = await q(`select ${BADGE_COLS} from badges where ${w} order by updated_at desc limit ${lim} offset ${(Math.max(1, page) - 1) * lim}`, params);
+      const items = await q(`select ${BADGE_COLS},
+        (select count(*)::int from badge_versions e where e.badge_id = badges.id and e.action in ('pdf','print')) as "downloadCount",
+        (select max(e.created_at) from badge_versions e where e.badge_id = badges.id and e.action in ('pdf','print')) as "lastDownloadAt"
+        from badges where ${w} order by updated_at desc limit ${lim} offset ${(Math.max(1, page) - 1) * lim}`, params);
       return { items, total: total[0].n };
     },
     async getBadge(id) { return (await run(`select ${BADGE_COLS} from badges where id = $1`, [id]))[0] || null; },

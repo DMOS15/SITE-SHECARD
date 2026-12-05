@@ -20,12 +20,13 @@
     <section class="card">
       <div class="toolbar">
         <div class="search"><span data-icon="search"></span><input type="search" id="q" placeholder="Buscar por nome, NOME_ARQUIVO ou empresa…" aria-label="Buscar"></div>
+        <select id="printed-filter" style="width:auto;min-width:170px" aria-label="Filtrar por impressão"><option value="">Todos (impressos ou não)</option><option value="no">Ainda não impressos</option><option value="yes">Já baixados/impressos</option></select>
         <select id="layout-filter" style="width:auto;min-width:190px" aria-label="Filtrar por layout"><option value="">Todos os layouts</option></select>
         <div class="seg" role="tablist"><button class="on" id="tab-active" role="tab">Ativos</button><button id="tab-trash" role="tab">Lixeira</button></div>
         <button class="icon-btn" id="refresh" title="Atualizar" aria-label="Atualizar" data-icon="refresh"></button>
       </div>
       <div style="overflow-x:auto"><table class="table">
-        <thead><tr><th class="chk"><input type="checkbox" id="check-all" aria-label="Selecionar todos da página"></th><th>Colaborador</th><th class="hide-sm">Layout</th><th class="hide-sm">Atualizado</th><th class="hide-sm">Versão</th><th></th></tr></thead>
+        <thead><tr><th class="chk"><input type="checkbox" id="check-all" aria-label="Selecionar todos da página"></th><th>Colaborador</th><th class="hide-sm">Layout</th><th class="hide-sm">Atualizado</th><th>Impressão</th><th class="hide-sm">Versão</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <div class="empty" id="empty" hidden><strong>Nenhum crachá encontrado</strong><span>Ajuste a busca ou crie um novo crachá.</span></div>

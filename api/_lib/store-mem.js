@@ -21,15 +21,18 @@ export function createMemStore({ file = null } = {}) {
     kind: 'memory',
     async ping() { return true; },
 
-    async listBadges({ q = '', page = 1, limit = 50, trash = false, layoutId = '' } = {}) {
+    async listBadges({ q = '', page = 1, limit = 50, trash = false, layoutId = '', printed = '' } = {}) {
       const term = q.trim().toLowerCase();
       let items = db.badges.filter((b) => (trash ? !!b.deletedAt : !b.deletedAt));
       if (term) items = items.filter((b) => `${b.name} ${b.company} ${b.fileName} ${Object.values(b.data).join(' ')}`.toLowerCase().includes(term));
       if (layoutId) items = items.filter((b) => b.layoutId === layoutId);
+      const dl = (b) => db.badgeVersions.filter((v) => v.badgeId === b.id && (v.action === 'pdf' || v.action === 'print'));
+      if (printed === 'yes') items = items.filter((b) => dl(b).length); else if (printed === 'no') items = items.filter((b) => !dl(b).length);
       items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const total = items.length;
       const start = (page - 1) * limit;
-      return { items: clone(items.slice(start, start + limit)), total };
+      const pageItems = clone(items.slice(start, start + limit)).map((b) => { const ev = dl(b); return { ...b, downloadCount: ev.length, lastDownloadAt: ev.length ? ev[ev.length - 1].createdAt : null }; });
+      return { items: pageItems, total };
     },
     async getBadge(id) { return clone(db.badges.find((b) => b.id === id) || null); },
     async upsertBadges(list, author) {

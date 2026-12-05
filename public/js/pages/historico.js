@@ -5,7 +5,7 @@ import { downloadPdf, printPdf } from '../pdf.js';
 import { $, confirmDialog, debounce, downloadBlob, esc, fmtDateTime, hydrateIcons, icon, initShell, loadQr, toast } from '../ui.js';
 
 const PAGE_SIZE = 50;
-const state = { q: '', layoutId: '', trash: false, page: 1, total: 0, items: [] };
+const state = { q: '', layoutId: '', printed: '', trash: false, page: 1, total: 0, items: [] };
 const selected = new Set();
 const known = new Map(); // id -> badge (para gerar PDF de seleções que atravessam páginas)
 let layouts = [];
@@ -14,7 +14,7 @@ const ACTION_LABEL = { create: 'Criado', update: 'Editado', delete: 'Excluído',
 
 async function load() {
   try {
-    const res = await api.listBadges({ q: state.q, layoutId: state.layoutId, trash: state.trash ? 1 : '', page: state.page, limit: PAGE_SIZE });
+    const res = await api.listBadges({ q: state.q, layoutId: state.layoutId, printed: state.printed, trash: state.trash ? 1 : '', page: state.page, limit: PAGE_SIZE });
     state.items = res.items; state.total = res.total;
     res.items.forEach((b) => known.set(b.id, b));
     render();
@@ -30,6 +30,7 @@ function render() {
       <td><div class="cell-main"><span class="avatar">${esc((b.name || '?')[0])}</span><div><strong>${esc(b.name)}</strong><br><small class="muted">${esc(b.fileName)}${b.company ? ` · ${esc(b.company)}` : ''}</small></div></div></td>
       <td class="hide-sm"><span class="badge-tag">${esc(layoutName)}</span></td>
       <td class="hide-sm muted">${fmtDateTime(b.deletedAt || b.updatedAt)}</td>
+      <td>${b.downloadCount ? `<span class="badge-tag gold" title="Último download: ${fmtDateTime(b.lastDownloadAt)}">${b.downloadCount}× baixado</span><br><small class="muted">${fmtDateTime(b.lastDownloadAt)}</small>` : '<span class="badge-tag" title="Ainda não foi baixado nem impresso">Não impresso</span>'}</td>
       <td class="hide-sm"><span class="badge-tag gold">v${b.version}</span></td>
       <td><div class="actions">${state.trash
         ? `<button class="btn btn-sm act-restore">${icon('restore', 15)}Restaurar</button>`
@@ -97,7 +98,7 @@ function summarize(prev, cur) {
 
 async function openDrawer(id) {
   const b = known.get(id); if (!b) return;
-  $('#dr-title').textContent = b.name; $('#dr-sub').textContent = `${b.fileName} · versão atual v${b.version}`;
+  $('#dr-title').textContent = b.name; $('#dr-sub').textContent = `${b.fileName} · versão atual v${b.version} · ${b.downloadCount ? `baixado ${b.downloadCount}×` : 'nunca baixado'}`;
   $('#dr-edit').href = `/?badge=${id}`;
   $('#drawer').classList.add('open'); $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false');
   const layout = layoutFor(b, layouts);
@@ -128,10 +129,10 @@ async function exportCsv() {
   const btn = $('#export-csv'); btn.disabled = true;
   try {
     const all = []; let page = 1;
-    for (;;) { const r = await api.listBadges({ q: state.q, layoutId: state.layoutId, trash: state.trash ? 1 : '', page, limit: 200 }); all.push(...r.items); if (all.length >= r.total || !r.items.length) break; page += 1; }
+    for (;;) { const r = await api.listBadges({ q: state.q, layoutId: state.layoutId, printed: state.printed, trash: state.trash ? 1 : '', page, limit: 200 }); all.push(...r.items); if (all.length >= r.total || !r.items.length) break; page += 1; }
     const keys = [...new Set(all.flatMap((b) => Object.keys(b.data || {})))];
-    const head = ['Nome', 'NOME_ARQUIVO', 'Empresa', 'Layout', ...keys, 'URL', 'Versão', 'Criado em', 'Atualizado em'];
-    const rows = all.map((b) => [b.name, b.fileName, b.company, b.layoutName, ...keys.map((k) => b.data?.[k] || ''), b.url, b.version, fmtDateTime(b.createdAt), fmtDateTime(b.updatedAt)]);
+    const head = ['Nome', 'NOME_ARQUIVO', 'Empresa', 'Layout', ...keys, 'URL', 'Versão', 'Vezes baixado', 'Último download', 'Criado em', 'Atualizado em'];
+    const rows = all.map((b) => [b.name, b.fileName, b.company, b.layoutName, ...keys.map((k) => b.data?.[k] || ''), b.url, b.version, b.downloadCount || 0, b.lastDownloadAt ? fmtDateTime(b.lastDownloadAt) : '', fmtDateTime(b.createdAt), fmtDateTime(b.updatedAt)]);
     const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(';')).join('\r\n');
     downloadBlob(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }), `historico-shecard-${new Date().toISOString().slice(0, 10)}.csv`);
   } catch (e) { toast(e.message, 'error'); } finally { btn.disabled = false; }
@@ -143,6 +144,7 @@ function bind() {
   $('#layout-filter').addEventListener('change', (e) => { state.layoutId = e.target.value; reload(); });
   const setTab = (trash) => { state.trash = trash; state.page = 1; selected.clear(); $('#tab-active').classList.toggle('on', !trash); $('#tab-trash').classList.toggle('on', trash); load(); };
   $('#tab-active').addEventListener('click', () => setTab(false)); $('#tab-trash').addEventListener('click', () => setTab(true));
+  $('#printed-filter').addEventListener('change', (e) => { state.printed = e.target.value; reload(); });
   $('#refresh').addEventListener('click', load);
   $('#prev').addEventListener('click', () => { state.page -= 1; load(); }); $('#next').addEventListener('click', () => { state.page += 1; load(); });
   $('#check-all').addEventListener('change', (e) => { state.items.forEach((b) => (e.target.checked ? selected.add(b.id) : selected.delete(b.id))); render(); });

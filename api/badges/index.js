@@ -7,7 +7,7 @@ export default route({
   async GET({ query, store }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(200, Math.max(1, Number(query.limit) || 50));
-    const result = await store.listBadges({ q: String(query.q || ''), page, limit, trash: query.trash === '1', layoutId: isUuid(query.layoutId) ? query.layoutId : '' });
+    const result = await store.listBadges({ q: String(query.q || ''), page, limit, trash: query.trash === '1', layoutId: isUuid(query.layoutId) ? query.layoutId : '', printed: ['yes', 'no'].includes(query.printed) ? query.printed : '' });
     return { ok: true, ...result, page, limit };
   },
   async POST({ query, body, store, author }) {
