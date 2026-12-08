@@ -2,7 +2,7 @@
 // edição de texto direto no canvas, enquadramento de fotos, fundos em degradê/imagem e alinhamento.
 import { api } from '../api.js';
 import { applyLogo, getLayouts, getSettings, setLayoutsCache } from '../data.js';
-import { BUILTIN_FIELDS, FONTS, GRADIENT_PRESETS, PAGE_PRESETS, PALETTE, PHOTO_SHAPES, PRESETS, SHAPE_KINDS, canvasSize, configFromPreset, ensureV2, fieldLabel, layer as L, tokensIn, uid } from '../layout-model.js';
+import { BUILTIN_FIELDS, FONTS, defaultBack, GRADIENT_PRESETS, PAGE_PRESETS, PALETTE, PHOTO_SHAPES, PRESETS, SHAPE_KINDS, canvasSize, configFromPreset, ensureV2, fieldLabel, layer as L, tokensIn, uid } from '../layout-model.js';
 import { coverMetrics, loadImage, renderBadge } from '../renderer.js';
 import { $, $$, confirmDialog, downloadBlob, esc, fileToDataUrl, fmtDateTime, hydrateIcons, icon, initShell, loadQr, promptDialog, setBusy, toast } from '../ui.js';
 
@@ -13,7 +13,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let layouts = [];
 let meta = null;            // { id, name, company, isDefault, isNew }
-let config = null;          // cópia de trabalho do layout
+let full = null;            // layout completo (frente + verso)
+let side = 'front';         // lado em edição: 'front' | 'back'
+let config = null;          // visão do lado em edição (o editor inteiro trabalha sobre ela)
+// A visão redireciona layers/canvas para o verso quando ele está em edição; o resto (página, impressão) é compartilhado.
+const makeView = (f) => new Proxy(f, {
+  get: (t, k) => (side === 'back' && (k === 'layers' || k === 'canvas') ? t.back[k] : t[k]),
+  set: (t, k, v) => { if (side === 'back' && (k === 'layers' || k === 'canvas')) t.back[k] = v; else t[k] = v; return true; },
+});
 let selectedIds = [];
 let zoom = 1; let fitMode = true;
 let dirty = false;
@@ -26,7 +33,7 @@ const past = []; const future = [];
 let lastSnap = '';
 const sample = { name: 'RAFAEL SILVA', fileName: '343_RAFAEL_SILVA', photoUrl: '', data: { funcao: 'Técnico de Segurança', setor: 'Produção', validade: '2027-12-31' } };
 
-const snap = () => JSON.stringify({ config, meta: { name: meta.name, company: meta.company } });
+const snap = () => JSON.stringify({ config: full, meta: { name: meta.name, company: meta.company } });
 const byId = (id) => config.layers.find((l) => l.id === id);
 const sel = () => selectedIds.map(byId).filter(Boolean);
 const one = () => (selectedIds.length === 1 ? byId(selectedIds[0]) : null);
@@ -39,7 +46,7 @@ function commit() {
   setDirty(true); updateHistoryButtons();
 }
 function restoreSnap(s) {
-  const d = JSON.parse(s); config = d.config; meta.name = d.meta.name; meta.company = d.meta.company; lastSnap = s;
+  const d = JSON.parse(s); full = d.config; config = makeView(full); meta.name = d.meta.name; meta.company = d.meta.company; lastSnap = s;
   selectedIds = selectedIds.filter((id) => byId(id));
   setDirty(true); refreshAll();
 }
@@ -579,6 +586,7 @@ function panelPage() {
       <label class="full"><span class="mini-label">Formato de impressão</span><select data-pg="preset">${Object.entries(PAGE_PRESETS).map(([k, v]) => `<option value="${k}" ${k === p.preset ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>
       <label><span class="mini-label">Largura (mm)</span><input type="number" data-pg="widthMm" value="${p.widthMm}" min="20" max="700" step="0.1" inputmode="decimal"></label>
       <label><span class="mini-label">Altura (mm)</span><input type="number" data-pg="heightMm" value="${p.heightMm}" min="20" max="700" step="0.1" inputmode="decimal"></label>
+      <button type="button" class="btn btn-sm full" data-act2="resetback">Restaurar o verso padrão (Regras de Ouro)</button>
       <button type="button" class="btn btn-sm full" data-act2="swap">Girar orientação (${p.widthMm >= p.heightMm ? 'horizontal' : 'vertical'})</button>
       <label class="full inline-check"><input type="checkbox" id="rescale" checked> <span>Reposicionar elementos ao mudar a proporção</span></label></div>
       <p class="muted small" style="margin-top:10px">Digite qualquer medida em milímetros (aceita decimais, ex.: 53,98 × 85,6). O PDF sai exatamente nesse tamanho de página; na impressão escolha “Tamanho real / 100%”, sem “ajustar à página”.</p></div>
@@ -617,6 +625,7 @@ function panelAction(e) {
   else if (b.dataset.grad !== undefined) { const [c1, c2, ang] = GRADIENT_PRESETS[Number(b.dataset.grad)]; config.canvas.background = c1; config.canvas.bgGradient = { on: true, color2: c2, angle: ang }; commit(); renderPanel(); paint(); }
   else if (b.dataset.bgimg === 'replace') pickFile('bg');
   else if (b.dataset.bgimg === 'remove') { config.canvas.bgImage.src = ''; commit(); renderPanel(); paint(); }
+  else if (b.dataset.act2 === 'resetback') { full.back = defaultBack(full.page); selectedIds = []; commit(); refreshAll(); toast('Verso padrão restaurado (use o botão Verso para editar).', 'success'); }
   else if (b.dataset.act2 === 'swap') { const p = config.page; applyPage({ preset: 'custom', widthMm: p.heightMm, heightMm: p.widthMm }); }
   else if (b.dataset.lib) libraryAction(b.dataset.lib);
   else if (b.classList.contains('layout-item')) switchLayout(b.dataset.id);
@@ -632,7 +641,7 @@ function applyPage(next) {
   const rescale = $('#rescale')?.checked !== false;
   if (rescale && Math.abs(newRatio - oldRatio) > 0.001) {
     const k = newRatio / oldRatio;
-    config.layers.forEach((l) => { l.y = r1(l.y * k); if (l.type === 'shape' || l.type === 'text') l.h = r1(l.h * k); });
+    [full.layers, full.back.layers].forEach((arr) => arr.forEach((l) => { l.y = r1(l.y * k); if (l.type === 'shape' || l.type === 'text') l.h = r1(l.h * k); }));
   }
   const mm = (v, d) => Math.round(clamp(Number(v) || d, 20, 700) * 10) / 10;
   config.page = { preset: next.preset, widthMm: mm(next.widthMm, 100), heightMm: mm(next.heightMm, 150) };
@@ -756,9 +765,15 @@ async function switchLayout(id) {
 }
 function openLayout(l) {
   meta = { id: l.id, name: l.name, company: l.company || '', isDefault: !!l.isDefault, isNew: !!l.isNew };
-  config = JSON.parse(JSON.stringify(ensureV2(l.config))); selectedIds = []; cropId = null; past.length = 0; future.length = 0; lastSnap = snap();
+  full = JSON.parse(JSON.stringify(ensureV2(l.config))); config = makeView(full); side = 'front'; syncSide(); selectedIds = []; cropId = null; past.length = 0; future.length = 0; lastSnap = snap();
   $('#layout-name').value = meta.name;
   setDirty(!!l.isNew); updateHistoryButtons(); refreshAll(); fit();
+}
+function syncSide() { $$('[data-side]').forEach((b) => b.classList.toggle('btn-primary', b.dataset.side === side)); }
+function setSide(next) {
+  if (next === side) return;
+  if (editEl) finishTextEdit(); if (cropId) exitCrop(true);
+  side = next; selectedIds = []; syncSide(); refreshAll(); fit();
 }
 function refreshAll() { renderPanel(); renderCtx(); renderProps(); applyZoom(); }
 
@@ -767,7 +782,7 @@ async function saveLayout() {
   const btn = $('#save-layout'); setBusy(btn, true, 'Salvando…');
   try {
     if (!meta.name.trim()) throw new Error('Dê um nome ao layout (campo no topo do editor).');
-    const res = await api.saveLayout({ id: meta.id, name: meta.name.trim(), company: meta.company, isDefault: meta.isDefault, config });
+    const res = await api.saveLayout({ id: meta.id, name: meta.name.trim(), company: meta.company, isDefault: meta.isDefault, config: full });
     layouts = setLayoutsCache(res.layouts); const saved = layouts.find((l) => l.id === res.layout.id);
     meta = { id: saved.id, name: saved.name, company: saved.company, isDefault: saved.isDefault, isNew: false };
     lastSnap = snap(); past.length = 0; future.length = 0; updateHistoryButtons(); setDirty(false); renderPanel(); renderProps();
@@ -813,6 +828,7 @@ async function libraryAction(act) {
 
 // ---------- eventos globais ----------
 function bind() {
+  $$('[data-side]').forEach((b) => b.addEventListener('click', () => setSide(b.dataset.side)));
   const ov = $('#overlay');
   ov.addEventListener('pointerdown', onPointerDown); ov.addEventListener('pointermove', onPointerMove); ov.addEventListener('pointerup', onPointerUp); ov.addEventListener('pointercancel', onPointerUp);
   ov.addEventListener('pointerleave', () => { if (!drag && hoverId) { hoverId = null; drawOverlay(); } });

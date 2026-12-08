@@ -1,7 +1,6 @@
 // Geração de PDF e impressão a partir do renderizador de canvas.
 import { renderForExport } from './renderer.js';
 import { loadScript } from './ui.js';
-import { renderBack, backApplies } from './back-art.js';
 
 // Opções do verso (guardadas no navegador): ligado por padrão; "girar 180°" corrige duplex que vira pela outra borda.
 export const backOptions = {
@@ -13,7 +12,7 @@ export const backOptions = {
 export function mountBackControls(host) {
   if (!host) return;
   const el = document.createElement('div'); el.className = 'back-opts';
-  el.innerHTML = '<label class="row" style="gap:8px"><input type="checkbox" id="bk-on"> <span>Imprimir também o verso (Regras de Ouro)</span></label><label class="row muted small" style="gap:8px;margin-top:4px"><input type="checkbox" id="bk-rot"> <span>Girar o verso 180° (se a Zebra imprimir o verso de cabeça para baixo)</span></label>';
+  el.innerHTML = '<label class="row" style="gap:8px"><input type="checkbox" id="bk-on"> <span>Imprimir também o verso (definido no Editor de layout)</span></label><label class="row muted small" style="gap:8px;margin-top:4px"><input type="checkbox" id="bk-rot"> <span>Girar o verso 180° (se a Zebra imprimir o verso de cabeça para baixo)</span></label>';
   host.before(el);
   const on = el.querySelector('#bk-on'); const rot = el.querySelector('#bk-rot');
   on.checked = backOptions.on; rot.checked = backOptions.rotate;
@@ -41,8 +40,11 @@ export async function buildPdf(items, { dpi, onProgress = () => {} } = {}) {
     pdf.addImage(canvas, 'PNG', Number(pr.offsetXMm) || 0, Number(pr.offsetYMm) || 0, w, h, undefined, 'FAST');
     canvas.width = canvas.height = 0; // libera memória
     // Verso logo após a frente (frente, verso, frente, verso…): vale para duplex e para 2 passadas.
-    if (backOptions.on && backApplies(config.page)) {
-      const back = await renderBack(document.createElement('canvas'), { widthMm: w, heightMm: h, dpi: useDpi, rotate180: backOptions.rotate });
+    if (backOptions.on && config.back?.layers) {
+      // Verso definido no Editor de layout (por layout). Imagens/textos do verso usam o mesmo renderizador da frente.
+      const backCfg = { ...config, canvas: config.back.canvas, layers: config.back.layers };
+      let back = await renderForExport(backCfg, badge, useDpi);
+      if (backOptions.rotate) { const r = document.createElement('canvas'); r.width = back.width; r.height = back.height; const rc = r.getContext('2d'); rc.translate(r.width, r.height); rc.rotate(Math.PI); rc.drawImage(back, 0, 0); back.width = back.height = 0; back = r; }
       pdf.addPage([w, h], orientation);
       pdf.addImage(back, 'PNG', Number(pr.offsetXMm) || 0, Number(pr.offsetYMm) || 0, w, h, undefined, 'FAST');
       back.width = back.height = 0;

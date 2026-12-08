@@ -39,6 +39,7 @@ export const GRADIENT_PRESETS = [
   ['#FFFDF9', '#E8D8C6', 180], ['#3B2A20', '#9A6B45', 160], ['#1F3A5F', '#00838F', 135], ['#F9A825', '#C62828', 135], ['#FFFFFF', '#CFD8DC', 180], ['#2E7D32', '#A5D6A7', 160],
 ];
 
+const r2 = (n) => Math.round(n * 100) / 100;
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
 export function canvasSize(config) {
@@ -159,8 +160,64 @@ export function ensureV2(input) {
   if (cfg.v !== 2) cfg = Array.isArray(cfg.layers) ? cfg : migrateV1(cfg);
   const base = defaultConfig();
   const out = { v: 2, page: { ...base.page, ...(cfg.page || {}) }, canvas: { ...base.canvas, ...(cfg.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.canvas?.bgImage || {}) } }, print: { ...base.print, ...(cfg.print || {}) }, layers: [], askCompany: !!cfg.askCompany, idMode: !!cfg.idMode };
-  out.layers = (cfg.layers || []).map((l) => ({ ...(layer[l.type]?.(l.name || l.type) || common(l.type || 'shape', l.name || '')), ...l, id: l.id || uid() }));
+  const norm = (arr) => (arr || []).map((l) => ({ ...(layer[l.type]?.(l.name || l.type) || common(l.type || 'shape', l.name || '')), ...l, id: l.id || uid() }));
+  out.layers = norm(cfg.layers);
+  // Verso: layouts antigos (sem verso salvo) ganham o verso padrão "Regras de Ouro", editável.
+  if (cfg.back && Array.isArray(cfg.back.layers)) out.back = { canvas: { ...base.canvas, ...(cfg.back.canvas || {}), bgGradient: { ...base.canvas.bgGradient, ...(cfg.back.canvas?.bgGradient || {}) }, bgImage: { ...base.canvas.bgImage, ...(cfg.back.canvas?.bgImage || {}) } }, layers: norm(cfg.back.layers) };
+  else out.back = defaultBack(out.page);
   return out;
+}
+
+
+// ---------- verso padrão: "SHE CARD – Regras de Ouro" (opção 2 da ordem de serviço da Jundtécnica) ----------
+// Montado só com elementos editáveis (formas, textos e imagens). Grade de projeto 540 x 856 (CR80 retrato),
+// encaixada e centralizada em qualquer tamanho de página.
+const svgUrl = (inner) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" fill="none" stroke="#5B4713" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`)}`;
+const GEAR = (cx, cy, r, n) => { let d = ''; for (let i = 0; i < n * 2; i += 1) { const a = (Math.PI * i) / n; const rad = i % 2 ? r * 0.78 : r; d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * rad).toFixed(1)} ${(cy + Math.sin(a) * rad).toFixed(1)}`; } return `<path d="${d}Z" fill="#5B4713"/><circle cx="${cx}" cy="${cy}" r="${(r * 0.35).toFixed(1)}" fill="#D9A93A" stroke="none"/>`; };
+export const BACK_ICONS = [
+  '<rect x="-9" y="-10" width="18" height="20"/><rect x="-4" y="-13" width="8" height="5" fill="#5B4713"/><path d="M-5-1h6M-5 4h5M1 5l3 3 6-7"/>',
+  `${GEAR(-3, -5, 9, 8)}${GEAR(8, 3, 6, 7)}<path d="M-12 9Q-4 4 3 10L-2 13Q-8 12-12 13Z" fill="#5B4713"/>`,
+  '<rect x="-13" y="-2" width="14" height="10" fill="#5B4713"/><rect x="-9" y="-6" width="6" height="4"/><path d="M7-15V-6"/><circle cx="7" cy="-4" r="2.6" fill="#5B4713"/><path d="M7-2V5M7 0l5-3M7 0l-4-4M7 5l4 6M7 5l-4 5"/>',
+  '<path d="M3-17-9 3h7l-3 14L9-4H1Z" fill="#3B2F10" stroke="none"/>',
+  '<path d="M0-15 12-10V1Q11 11 0 16-11 11-12 1V-10Z"/><path d="M-5-4-1 0 6-8"/><text x="0" y="6.5" font-size="4.2" font-family="Arial" font-weight="bold" text-anchor="middle" fill="#5B4713" stroke="none">SAFETY</text><text x="0" y="10.5" font-size="4.2" font-family="Arial" font-weight="bold" text-anchor="middle" fill="#5B4713" stroke="none">STANDARD</text>',
+];
+const HELMET_SVG = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 60 60"><g fill="#6D7F3C" stroke="#6D7F3C" stroke-linecap="round"><path d="M-21-2A21 21 0 0 1 21-2Z" stroke="none"/><rect x="-26" y="-3" width="52" height="6" stroke="none"/><rect x="-3" y="-22" width="6" height="17" fill="#fff" stroke="none"/><path d="M-17 6Q-17 26 0 27 17 26 17 6" fill="none" stroke-width="4"/><circle cx="-6" cy="12" r="2" stroke="none"/><circle cx="6" cy="12" r="2" stroke="none"/></g></svg>')}`;
+
+export const BACK_BODY = [
+  ['PERMISSÃO DE TRABALHO', 240.5, 20.7, ['Necessário a abertura da permissão de trabalho para atividades não', 'rotineiras ou atividades de alto risco. Para toda permissão de trabalho é', 'necessário a realização da análise de risco – WLMRA.']],
+  ['LOTOTO - Bloqueio, Etiquetagem e Teste', 342, 20.8, ['Ao intervir em máquinas, equipamentos ou energias diretas, necessário o', 'bloqueio da fonte de energia para a eliminação do contato aos perigos', 'de movimentos, agarramentos ou choques elétricos.']],
+  ['TRABALHO EM ALTURA', 446, 19.9, ['Somente realize trabalho em altura se for habilitado (NR-35), com', 'Permissão de Trabalho e WLMRA autorizadas, portando os EPI’s e meios', 'de acesso adequados.']],
+  ['ELETRICIDADE', 549, 20.7, ['Todos os serviços com eletricidade serão executados exclusivamente por', 'profissionais autorizados, com treinamento de NR-10 atualizado e', 'portando os EPI’s adequados.']],
+  ['SEGURANÇA DOS TORRADORES', 651, 20.4, ['Em emergências com torradores, o sistema automático deve operar sem', 'intervenção humana, sem interrupções ou manipulações que comprometam', 'o funcionamento seguro do Safety Standard.']],
+];
+
+/** Verso padrão (canvas + camadas editáveis) para a página dada. */
+export function defaultBack(page = PAGE_PRESETS.cr80) {
+  const { w: CW, h: CH } = canvasSize({ page });
+  const k = Math.min(CW / 540, CH / 856); const ox = (CW - 540 * k) / 2; const oy = (CH - 856 * k) / 2;
+  const X = (v) => r2(ox + v * k); const Y = (v) => r2(oy + v * k); const S = (v) => r2(v * k);
+  const OLIVE = '#6D7F3C'; const INK = '#2F2D22'; const F = 'Oswald';
+  const T = (name, text, cx, cy, w, size, weight, over = {}) => layer.text(name, text, { x: X(cx - w / 2), y: Y(cy - size * 0.75), w: S(w), h: S(size * 1.5), size: r2(size * k), font: F, weight, color: INK, uppercase: false, shrink: true, ...over });
+  const layers = [
+    layer.shape('Faixa verde', { x: X(0), y: Y(0), w: S(540), h: S(154), fill: OLIVE }),
+    layer.shape('Furo do cordão', { x: X(194), y: Y(46), w: S(146), h: S(38), kind: 'rect', radius: S(19), fill: '#FFFFFF', stroke: '#3F4A22', strokeWidth: 1 }),
+    layer.shape('Círculo capacete', { x: X(420), y: Y(23), w: S(74), h: S(74), kind: 'ellipse', fill: '#FFFFFF' }),
+    layer.image('Capacete', { x: X(432), y: Y(35), w: S(50), h: S(50), src: HELMET_SVG, fit: 'contain' }),
+    T('SHE CARD', 'SHE CARD', 267, 127, 300, 54, 700, { color: '#FFFFFF', letterSpacing: r2(2.2 * k) }),
+    layer.shape('Caixa amarela', { x: X(17), y: Y(168), w: S(500), h: S(574), fill: '#F7D555', radius: S(22) }),
+    T('Regras de Ouro', 'REGRAS DE OURO', 270, 196, 480, 34.7, 500),
+  ];
+  BACK_BODY.forEach(([head, y, hs, lines], i) => {
+    layers.push(T(`Título ${i + 1}`, head, 270, y, 480, hs, 500));
+    layers.push(layer.text(`Texto ${i + 1}`, lines.join('\n'), { x: X(25), y: Y(y + 11), w: S(490), h: S(66), size: r2(17.4 * k), font: F, weight: 400, color: INK, lineHeight: r2(21.5 / 17.4), valign: 'top', shrink: true }));
+  });
+  [60, 129, 198, 267, 335].forEach((cx, i) => {
+    layers.push(layer.shape(`Ícone ${i + 1} fundo`, { x: X(cx - 30), y: Y(751), w: S(60), h: S(60), kind: 'ellipse', fill: '#D9A93A', stroke: '#8B6914', strokeWidth: r2(2.5 * k) }));
+    layers.push(layer.image(`Ícone ${i + 1}`, { x: X(cx - 22), y: Y(759), w: S(44), h: S(44), src: svgUrl(BACK_ICONS[i]), fit: 'contain' }));
+  });
+  layers.push(layer.image('Logo JDE Peet’s', { x: X(373), y: Y(745), w: S(134), h: S(58), src: '/assets/jde-peets-escuro.png', fit: 'contain' }));
+  layers.push(T('Keurig Dr Pepper', 'A KEURIG DR PEPPER COMPANY', 440, 811, 134, 8, 500, { color: '#3F3A31', letterSpacing: r2(0.3 * k) }));
+  return { canvas: { background: '#FFFFFF', radius: 0, borderWidth: 0, borderColor: '#FFFFFF', bgGradient: { on: false, color2: '#E8D8C6', angle: 180 }, bgImage: { src: '', fit: 'cover', opacity: 1, zoom: 1, cx: 0, cy: 0 } }, layers };
 }
 
 // ---------- campos dinâmicos ----------

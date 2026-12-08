@@ -42,3 +42,15 @@ test('layout antigo (planilha) é migrado para camadas', () => {
   assert.deepEqual(tokensIn(cfg).sort(), ['empresa', 'nome', 'url', 'validade']);
   assert.equal(ensureV2('lixo').v, 2);
 });
+
+test('layouts antigos ganham o verso padrão editável e o verso salvo é preservado', async () => {
+  const { ensureV2, defaultBack } = await import('../public/js/layout-model.js');
+  const old = ensureV2({ v: 2, page: { widthMm: 210, heightMm: 297 }, layers: [] });
+  assert.ok(old.back.layers.length > 20);
+  assert.ok(old.back.layers.some((l) => l.type === 'text' && l.text === 'REGRAS DE OURO'));
+  const custom = { canvas: {}, layers: [{ type: 'text', name: 'x', text: 'MEU VERSO' }] };
+  const kept = ensureV2({ v: 2, layers: [], back: custom });
+  assert.equal(kept.back.layers.length, 1);
+  assert.equal(kept.back.layers[0].text, 'MEU VERSO');
+  assert.ok(defaultBack({ widthMm: 54, heightMm: 86 }).layers.length > 20);
+});
