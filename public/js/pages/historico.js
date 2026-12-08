@@ -174,5 +174,8 @@ async function main() {
     bind(); await load();
   } catch (e) { toast(e.message, 'error', 8000); }
 }
-mountBackControls(document.querySelector('.pager'));
+mountBackControls(document.querySelector('.pager'), () => {
+  const first = [...selected].map((id) => known.get(id)).find(Boolean) || state.items[0];
+  return (first ? layoutFor(first, layouts) : layouts.find((l) => l.isDefault) || layouts[0])?.config;
+});
 main();

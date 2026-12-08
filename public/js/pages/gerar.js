@@ -277,5 +277,5 @@ async function main() {
     loadStats(); loadRecent();
   } catch (e) { toast(e.message, 'error', 8000); }
 }
-mountBackControls(document.querySelector('.preview-actions'));
+mountBackControls(document.querySelector('.preview-actions'), () => layout?.config);
 main();
