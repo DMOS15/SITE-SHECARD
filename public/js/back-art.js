@@ -76,8 +76,12 @@ export async function renderBack(canvas, { widthMm = 53.98, heightMm = 85.6, dpi
   const ctx = canvas.getContext('2d');
   if (document.fonts?.load) await Promise.race([Promise.all([document.fonts.load(font(700, 20), 'Aç'), document.fonts.load(font(500, 20), 'Aç'), document.fonts.load(font(400, 20), 'Aç')]), new Promise((r) => setTimeout(r, 2500))]);
   const logo = await loadImage(LOGO);
-  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  // Encaixa a arte (proporção do CR80) sem deformar, centralizada em qualquer tamanho de página.
+  const k = Math.min(canvas.width / W, canvas.height / H);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(k, 0, 0, k, (canvas.width - W * k) / 2, (canvas.height - H * k) / 2);
   if (rotate180) { ctx.translate(W, H); ctx.rotate(Math.PI); }
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   // faixa superior
   ctx.fillStyle = OLIVE; ctx.fillRect(0, 0, W, 154);
@@ -111,5 +115,5 @@ export async function renderBack(canvas, { widthMm = 53.98, heightMm = 85.6, dpi
   return canvas;
 }
 
-/** O verso só se aplica a páginas em pé no formato do cartão CR80. */
-export const backApplies = (page) => page && page.heightMm > page.widthMm && Math.abs(page.widthMm / page.heightMm - 0.631) < 0.03;
+/** O verso vale para qualquer página (a arte é encaixada sem deformar). */
+export const backApplies = (page) => !!page;
