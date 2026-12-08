@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { getLayouts, layoutFor, withCompany } from '../data.js';
 import { renderBadge } from '../renderer.js';
-import { downloadPdf, printPdf, versoAtivo, setVersoAtivo } from '../pdf.js';
+import { downloadPdf, printPdf, mountBackControls } from '../pdf.js';
 import { $, confirmDialog, debounce, downloadBlob, esc, fmtDateTime, hydrateIcons, icon, initShell, loadQr, toast } from '../ui.js';
 
 const PAGE_SIZE = 50;
@@ -174,8 +174,5 @@ async function main() {
     bind(); await load();
   } catch (e) { toast(e.message, 'error', 8000); }
 }
+mountBackControls(document.querySelector('.pager'));
 main();
-
-
-// Opção de imprimir o verso (lembrada neste navegador).
-{ const c = document.getElementById('verso-chk'); if (c) { c.checked = versoAtivo(); c.addEventListener('change', () => setVersoAtivo(c.checked)); } }

@@ -1,23 +1,32 @@
 // Geração de PDF e impressão a partir do renderizador de canvas.
-import { renderForExport, loadImage } from './renderer.js';
+import { renderForExport } from './renderer.js';
 import { loadScript } from './ui.js';
+import { renderBack, backApplies } from './back-art.js';
 
-// Verso fixo (arte "Opção 2": Regras de Ouro + logo JDE Peet's), impresso no verso de cada crachá.
-const VERSO_SRC = '/assets/verso-shecard.png';
-const VERSO_KEY = 'shecard.verso';
-export const versoAtivo = () => localStorage.getItem(VERSO_KEY) !== '0';
-export const setVersoAtivo = (on) => localStorage.setItem(VERSO_KEY, on ? '1' : '0');
+// Opções do verso (guardadas no navegador): ligado por padrão; "girar 180°" corrige duplex que vira pela outra borda.
+export const backOptions = {
+  get on() { return localStorage.getItem('shecard_back') !== '0'; }, set on(v) { localStorage.setItem('shecard_back', v ? '1' : '0'); },
+  get rotate() { return localStorage.getItem('shecard_back_rot') === '1'; }, set rotate(v) { localStorage.setItem('shecard_back_rot', v ? '1' : '0'); },
+};
 
+/** Monta os controles do verso dentro de `host`. */
+export function mountBackControls(host) {
+  if (!host) return;
+  const el = document.createElement('div'); el.className = 'back-opts';
+  el.innerHTML = '<label class="row" style="gap:8px"><input type="checkbox" id="bk-on"> <span>Imprimir também o verso (Regras de Ouro)</span></label><label class="row muted small" style="gap:8px;margin-top:4px"><input type="checkbox" id="bk-rot"> <span>Girar o verso 180° (se a Zebra imprimir o verso de cabeça para baixo)</span></label>';
+  host.before(el);
+  const on = el.querySelector('#bk-on'); const rot = el.querySelector('#bk-rot');
+  on.checked = backOptions.on; rot.checked = backOptions.rotate;
+  on.addEventListener('change', () => { backOptions.on = on.checked; }); rot.addEventListener('change', () => { backOptions.rotate = rot.checked; });
+}
 
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 
 /** items: [{ badge, config }]. Retorna um objeto jsPDF com uma página por crachá. */
-export async function buildPdf(items, { dpi, verso = versoAtivo(), onProgress = () => {} } = {}) {
+export async function buildPdf(items, { dpi, onProgress = () => {} } = {}) {
   await loadScript(JSPDF, () => window.jspdf?.jsPDF);
   const { jsPDF } = window.jspdf;
   let pdf = null;
-  const versoImg = verso ? await loadImage(VERSO_SRC) : null;
-  if (verso && !versoImg) throw new Error('Não foi possível carregar a arte do verso.');
   for (let i = 0; i < items.length; i += 1) {
     const { badge, config } = items[i];
     onProgress(i, items.length);
@@ -30,9 +39,14 @@ export async function buildPdf(items, { dpi, verso = versoAtivo(), onProgress = 
     else pdf.addPage([w, h], orientation);
     // Calibração: desloca a arte (mm) para compensar a margem da impressora; o tamanho da página/arte não muda.
     pdf.addImage(canvas, 'PNG', Number(pr.offsetXMm) || 0, Number(pr.offsetYMm) || 0, w, h, undefined, 'FAST');
-    // Página seguinte = verso (duplex: frente na página ímpar, verso na par).
-    if (versoImg) { pdf.addPage([w, h], orientation); pdf.addImage(versoImg, 'PNG', 0, 0, w, h, 'verso', 'FAST'); }
     canvas.width = canvas.height = 0; // libera memória
+    // Verso logo após a frente (frente, verso, frente, verso…): vale para duplex e para 2 passadas.
+    if (backOptions.on && backApplies(config.page)) {
+      const back = await renderBack(document.createElement('canvas'), { widthMm: w, heightMm: h, dpi: useDpi, rotate180: backOptions.rotate });
+      pdf.addPage([w, h], orientation);
+      pdf.addImage(back, 'PNG', Number(pr.offsetXMm) || 0, Number(pr.offsetYMm) || 0, w, h, undefined, 'FAST');
+      back.width = back.height = 0;
+    }
     await new Promise((r) => setTimeout(r, 0));
   }
   onProgress(items.length, items.length);

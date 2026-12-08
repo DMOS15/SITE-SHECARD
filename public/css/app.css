@@ -248,3 +248,7 @@ body.editor-body { overflow: hidden; }
 .cfg-prev { display: grid; place-items: center; padding: 8px; border-radius: 12px; background: var(--bg-soft, #0000000a); }
 .cfg-prev canvas { max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 6px 20px #0003; }
 .scope-card { margin-bottom: 20px; } .inline-check > span.row { gap: 8px; align-items: center; color: var(--text); font-weight: 600; }
+
+/* Opções do verso do crachá */
+.back-opts { margin: 10px 0 0; padding: 10px 12px; border: 1px dashed var(--border, #d8d0c4); border-radius: 10px; font-size: 13px; }
+.back-opts input { width: auto; }

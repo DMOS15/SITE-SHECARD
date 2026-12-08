@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { getLayouts, getSettings, defaultLayout, lastLayoutId, rememberLayout, setLayoutsCache, withCompany } from '../data.js';
 import { BUILTIN_FIELDS, PAGE_PRESETS, fieldLabel, formFields, hasPhoto, toIsoDate } from '../layout-model.js';
 import { renderBadge } from '../renderer.js';
-import { downloadPdf, printPdf, versoAtivo, setVersoAtivo } from '../pdf.js';
+import { downloadPdf, printPdf, mountBackControls } from '../pdf.js';
 import { $, debounce, esc, fileToDataUrl, fmtDateTime, fmtNumber, hydrateIcons, initShell, loadQr, setBusy, toast } from '../ui.js';
 
 const BASE_URL_FALLBACK = 'https://dmos15.github.io/treinamentos-colaboradores/colaboradores/';
@@ -277,8 +277,5 @@ async function main() {
     loadStats(); loadRecent();
   } catch (e) { toast(e.message, 'error', 8000); }
 }
+mountBackControls(document.querySelector('.preview-actions'));
 main();
-
-
-// Opção de imprimir o verso (lembrada neste navegador).
-{ const c = document.getElementById('verso-chk'); if (c) { c.checked = versoAtivo(); c.addEventListener('change', () => setVersoAtivo(c.checked)); } }
